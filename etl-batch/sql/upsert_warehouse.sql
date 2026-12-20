@@ -12,8 +12,8 @@
 DELETE FROM trx_scored t
 WHERE NOT EXISTS (SELECT 1 FROM staging_trx_scored s WHERE s."tx_id" = t."tx_id");
 
-INSERT INTO trx_scored ("tx_id", "step", "hour_of_day", "type", "amount", "name_orig", "name_dest", "dest_prior_count", "dest_is_new", "is_flagged_fraud", "is_fraud", "fraud_prob", "pred_fraud", "risk_label", "model")
-SELECT DISTINCT ON ("tx_id") "tx_id", "step", "hour_of_day", "type", "amount", "name_orig", "name_dest", "dest_prior_count", "dest_is_new", "is_flagged_fraud", "is_fraud", "fraud_prob", "pred_fraud", "risk_label", "model"
+INSERT INTO trx_scored ("tx_id", "step", "hour_of_day", "type", "amount", "name_orig", "name_dest", "dest_prior_count", "dest_is_new", "is_flagged_fraud", "is_fraud", "fraud_prob", "pred_fraud", "risk_label", "model", "prob_lr", "prob_rf", "prob_gbt")
+SELECT DISTINCT ON ("tx_id") "tx_id", "step", "hour_of_day", "type", "amount", "name_orig", "name_dest", "dest_prior_count", "dest_is_new", "is_flagged_fraud", "is_fraud", "fraud_prob", "pred_fraud", "risk_label", "model", "prob_lr", "prob_rf", "prob_gbt"
 FROM staging_trx_scored
 ORDER BY "tx_id"
 ON CONFLICT ("tx_id")
@@ -31,7 +31,10 @@ DO UPDATE SET
     "fraud_prob" = EXCLUDED."fraud_prob",
     "pred_fraud" = EXCLUDED."pred_fraud",
     "risk_label" = EXCLUDED."risk_label",
-    "model" = EXCLUDED."model";
+    "model" = EXCLUDED."model",
+    "prob_lr" = EXCLUDED."prob_lr",
+    "prob_rf" = EXCLUDED."prob_rf",
+    "prob_gbt" = EXCLUDED."prob_gbt";
 
 -- 2. hourly_summary
 DELETE FROM hourly_summary t

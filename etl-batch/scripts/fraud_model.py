@@ -36,6 +36,13 @@ from sklearn.metrics import (  # noqa: E402
 
 LABEL = "isFraud"
 
+# Kolom skor per model di tabel trx_scored
+MODEL_PROB_COLS = {
+    "Logistic Regression": "prob_lr",
+    "Random Forest": "prob_rf",
+    "Gradient-Boosted Trees": "prob_gbt",
+}
+
 # Nama fitur yang mudah dibaca (tabel feature_importance)
 FEATURE_LABELS = {
     "log_amount": "Nominal (log)",
@@ -199,6 +206,10 @@ def main():
     # SCORING data uji dengan model terbaik
     thr = float(res_df.loc[res_df.model == best, "threshold"].iloc[0])
     scored = test_scores["Logistic Regression"][test_cols + [LABEL]].copy()
+    # Skor ketiga model (untuk dashboard tab 5 "pilih model"); kolom fraud_prob = model terbaik
+    for name, col in MODEL_PROB_COLS.items():
+        p = test_scores[name][["tx_id", "prob"]].rename(columns={"prob": col})
+        scored = scored.merge(p, on="tx_id", how="left")
     best_p = test_scores[best][["tx_id", "prob"]]
     scored = scored.merge(best_p, on="tx_id", how="left")
     scored = scored.rename(columns={"prob": "fraud_prob", LABEL: "is_fraud", "isFlaggedFraud": "is_flagged_fraud",

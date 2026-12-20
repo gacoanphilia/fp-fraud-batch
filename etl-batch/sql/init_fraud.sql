@@ -37,8 +37,16 @@ CREATE TABLE IF NOT EXISTS trx_scored (
     "pred_fraud"             BIGINT,
     "risk_label"             VARCHAR(10),
     "model"                  VARCHAR(40),
+    "prob_lr"                DOUBLE PRECISION,
+    "prob_rf"                DOUBLE PRECISION,
+    "prob_gbt"               DOUBLE PRECISION,
     PRIMARY KEY ("tx_id")
 );
+
+-- Kolom skor per model ditambahkan setelah versi awal: ALTER ini memastikan tabel lama ikut terisi kolomnya
+ALTER TABLE trx_scored ADD COLUMN IF NOT EXISTS "prob_lr"  DOUBLE PRECISION,
+                       ADD COLUMN IF NOT EXISTS "prob_rf"  DOUBLE PRECISION,
+                       ADD COLUMN IF NOT EXISTS "prob_gbt" DOUBLE PRECISION;
 
 -- 2. TABEL FAKTA: ringkasan per jam (seluruh 743 step)
 CREATE TABLE IF NOT EXISTS hourly_summary (
