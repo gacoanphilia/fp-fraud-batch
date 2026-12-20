@@ -1,0 +1,157 @@
+# ==============================================================================
+# KONFIGURASI INFRASTRUKTUR DATA PIPELINE: PAYSIM FRAUD DETECTION (DOCKER COMPOSE)
+# ==============================================================================
+
+# Nama project dibuat beda dari ETS (yang juga ada di folder "etl-batch"), supaya container,
+# network, dan volume FP tidak tercampur dengan milik ETS.
+name: fp-fraud-batch
+
+# Blok template bersama untuk semua container Airflow
+# YAML Anchor (&airflow-common) dipakai supaya pengaturan tidak ditulis berulang.
+x-airflow-common: &airflow-common
+  # Image dibangun sendiri dari ./docker/Dockerfile (Airflow resmi + Java + PySpark + library ML).
+  # Build pertama kali butuh beberapa menit dan unduhan sekitar 1 GB, setelah itu tersimpan (cache).
+  # Folder ./docker dipakai sebagai konteks build supaya folder data/ (besar) tidak ikut terkirim.
+  build:
+    context: ./docker
+  image: paysim-airflow-pyspark:2.8.1
+
+  environment:
+    # Matikan DAG contoh bawaan Airflow biar UI bersih
+    - AIRFLOW__CORE__LOAD_EXAMPLES=False
+    # Zona waktu penjadwalan: WIB (UTC+7)
+    - AIRFLOW__CORE__DEFAULT_TIMEZONE=Asia/Jakarta
+    # LocalExecutor: task jalan langsung di scheduler, tanpa Redis/Celery (hemat RAM)
+    - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+    # Koneksi ke database metadata internal Airflow (service airflow-meta-db)
+    - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@airflow-meta-db/airflow
+    # Kunci rahasia bersama supaya Webserver bisa membaca log yang dibuat Scheduler
+    - AIRFLOW__WEBSERVER__SECRET_KEY=secret_key_airflow_fp_abd_2026
+    # Koneksi ke database target (otomatis terdaftar sebagai 'postgres_fraud_conn')
+    - AIRFLOW_CONN_POSTGRES_FRAUD_CONN=postgresql://de_user:password123@target-postgres:5432/fraud_warehouse
+    # Dipakai oleh script Python (scripts/config.py) untuk tahap load_to_staging
+    - PG_HOST=target-postgres
+    - PG_PORT=5432
+    - PG_DB=fraud_warehouse
+    - PG_USER=de_user
+    - PG_PASSWORD=password123
+    # Memori Spark & ukuran model (kecilkan kalau laptop berat, mis. RF_TREES=30)
+    - SPARK_DRIVER_MEMORY=3g
+    - RF_TREES=60
+    - GBT_ITER=60
+    # 1 = ikut pakai fitur selisih saldo (skenario pembanding, berisiko data leakage)
+    - USE_BALANCE_FEATURES=0
+    # 0 = tanpa fitur jam dalam hari (untuk membandingkan efek artefak simulasi)
+    - USE_HOUR_FEATURE=1
+    # Batas data: step 1-400 dipakai; latih s.d. step 300 (251-300 validasi); uji 301-400
+    - STEP_MAX=400
+    - TRAIN_END=300
+    - VALID_START=251
+
+  # Bind mount dua arah: ./folder_di_laptop:/path_di_container
+  # Edit file di VS Code langsung kebaca di container tanpa rebuild.
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./scripts:/opt/airflow/scripts
+    - ./data:/opt/airflow/data
+    - ./sql:/opt/airflow/sql
+    - ./models:/opt/airflow/models    # model terbaik hasil Spark MLlib
+    - ./logs:/opt/airflow/logs        # log task dibagi antara scheduler dan webserver
+
+  # Container Airflow baru nyala setelah database metadata berstatus healthy
+  depends_on:
+    airflow-meta-db:
+      condition: service_healthy
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. DATABASE TARGET ANALITIK (Data Warehouse Mini)
+  # ----------------------------------------------------------------------------
+  target-postgres:
+    image: postgres:15-alpine
+    container_name: fp-target-postgres
+    environment:
+      POSTGRES_USER: de_user
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: fraud_warehouse
+    # Port host 5433 -> port 5432 di dalam container. DBeaver konek ke localhost:5433.
+    # (Antar-container tetap memakai target-postgres:5432.)
+    ports:
+      - "5433:5432"
+    volumes:
+      # File SQL ini dieksekusi otomatis saat container PERTAMA KALI hidup
+      - ./sql/init_fraud.sql:/docker-entrypoint-initdb.d/init.sql
+      # Docker volume supaya data tidak hilang saat container dimatikan
+      - postgres_fraud_warehouse:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "de_user", "-d", "fraud_warehouse"]
+      interval: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # 2. DATABASE METADATA INTERNAL AIRFLOW
+  # ----------------------------------------------------------------------------
+  airflow-meta-db:
+    image: postgres:15-alpine
+    container_name: fp-airflow-meta-db
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 5s
+      retries: 5
+
+  # ----------------------------------------------------------------------------
+  # 3. CONTAINER INISIALISASI AIRFLOW (jalan 1 kali di awal)
+  # ----------------------------------------------------------------------------
+  airflow-init:
+    <<: *airflow-common
+    container_name: fp-airflow-init
+    # Ditulis dalam bentuk list supaya tidak bergantung pada tanda "\" di akhir baris
+    # (tanda itu sering rusak di Windows karena beda format akhir baris CRLF vs LF).
+    command:
+      - bash
+      - -c
+      - "airflow db migrate && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com"
+
+  # ----------------------------------------------------------------------------
+  # 4. WEBSERVER AIRFLOW (Dashboard web)
+  # ----------------------------------------------------------------------------
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: fp-airflow-webserver
+    command: airflow webserver
+    # Dashboard Airflow dibuka di http://localhost:8081
+    ports:
+      - "8081:8080"
+    restart: always
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ----------------------------------------------------------------------------
+  # 5. SCHEDULER AIRFLOW (Penjadwal & pemantau task; PySpark berjalan di sini)
+  # ----------------------------------------------------------------------------
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: fp-airflow-scheduler
+    command: airflow scheduler
+    restart: always
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ----------------------------------------------------------------------------
+  # 6. DASHBOARD STREAMLIT: tahap berikutnya (belum termasuk di versi ini)
+  # ----------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------------
+# VOLUME FISIK DOCKER (data tetap ada walau container di-down)
+# ------------------------------------------------------------------------------
+volumes:
+  postgres_fraud_warehouse:
+  airflow_metadata:

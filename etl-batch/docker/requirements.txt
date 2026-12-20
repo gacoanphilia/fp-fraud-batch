@@ -1,0 +1,8 @@
+# Library pipeline (dipasang di atas image Airflow dengan constraint resmi Airflow 2.8.1,
+# jadi versinya dibiarkan berupa rentang agar cocok dengan constraint tersebut)
+pyspark>=3.5,<3.6
+pandas>=2.0
+numpy>=1.24
+pyarrow>=14
+scikit-learn>=1.3
+psycopg2-binary>=2.9

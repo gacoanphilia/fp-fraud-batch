@@ -1,0 +1,28 @@
+# Dataset
+etl-batch/data/raw/*
+!etl-batch/data/raw/.gitkeep
+etl-batch/data/processed/*
+!etl-batch/data/processed/.gitkeep
+
+# Hasil pipeline
+etl-batch/models/*
+!etl-batch/models/.gitkeep
+etl-batch/logs/*
+!etl-batch/logs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
