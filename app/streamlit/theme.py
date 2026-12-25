@@ -12,7 +12,7 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 
-from palettes import (CUSTOM, CUSTOM_DEFAULT, DEFAULT_MODE, DEFAULT_PALETTE, MODES, PALETTES)
+from palettes import (CUSTOM, CUSTOM_DEFAULT, DEFAULT_MODE, DEFAULT_PALETTE, DEFAULT_STYLE, MODES, PALETTES)
 
 MODEL_SHORT = {
     "Logistic Regression": "LR",
@@ -257,6 +257,29 @@ def show(fig: go.Figure, key: str):
 
 
 # --- CSS ---------------------------------------------------------------------
+def glass_vars(T: Theme) -> dict:
+    """Warna untuk gaya Kaca (glass.css). Kepekatan kartu dijaga supaya teks tetap kontras di semua palet."""
+    dark = T.mode == "gelap"
+    v = {f"g-glow{i}": rgba(T.cats[i], 0.30 if dark else 0.34) for i in (0, 1, 3, 4)}
+    v |= {
+        "g-card": rgba(T.card, 0.60 if dark else 0.66), "g-bar": rgba(T.card, 0.55 if dark else 0.60),
+        "g-head": rgba(T.card, 0.30), "g-fill": "rgba(255,255,255,.07)" if dark else "rgba(255,255,255,.55)",
+        "g-line": "rgba(255,255,255,.13)" if dark else "rgba(20,28,31,.10)",
+        "g-edge": "rgba(255,255,255,.26)" if dark else "rgba(255,255,255,.95)",
+        "g-edge2": "rgba(255,255,255,.06)" if dark else "rgba(255,255,255,.45)",
+        "g-sheen": "rgba(255,255,255,.07)" if dark else "rgba(255,255,255,.55)",
+        "g-shadow": "rgba(0,0,0,.65)" if dark else "rgba(30,50,55,.28)",
+    }
+    # Warna tulisan kecil dihitung terhadap bagian kartu yang paling sulit dibaca (tepat di atas cahaya latar)
+    spots = [mix(mix(T.bg, T.cats[i], 0.30 if dark else 0.34), T.card, 0.55 if dark else 0.60) for i in (0, 1, 3, 4)]
+    if dark:
+        spots = [mix(s, "#ffffff", 0.07) for s in spots]
+    worst = min(spots, key=lambda s: contrast(T.ink, s))
+    v["fraud-text"] = readable(T.fraud, worst, T.ink, 4.5)
+    v["accent-text"] = readable(T.accent, worst, T.ink, 4.5)
+    return v
+
+
 def inject_css():
     """Pasang CSS sesuai mode dan palet aktif. Isi gayanya ada di style.css; warna masuk lewat variabel CSS."""
     T = current()
@@ -272,6 +295,9 @@ def inject_css():
     for i, c in enumerate(T.cats):
         v[f"c{i}"] = c
         v[f"c{i}-soft"] = rgba(c, 0.18 if T.mode == "gelap" else 0.13)
+    glass = st.session_state.get("gaya", DEFAULT_STYLE) == "Kaca"
+    if glass:
+        v |= glass_vars(T)
     root = ":root{" + "".join(f"--{k}:{x};" for k, x in v.items()) + "}"
 
     # Contoh warna di samping nama palet: potongan warna rata, digambar dari daftar palet
@@ -280,5 +306,8 @@ def inject_css():
         c = palette_colors(name, T.mode)
         stops = ",".join(f"{x} {k * 100 / 6:.2f}% {(k + 1) * 100 / 6:.2f}%" for k, x in enumerate(c))
         sw += f'.st-key-palet [role="radiogroup"] label:nth-child({i})::after{{background:linear-gradient(90deg,{stops});}}'
-    css = (Path(__file__).parent / "style.css").read_text(encoding="utf-8")
+    here = Path(__file__).parent
+    css = (here / "style.css").read_text(encoding="utf-8")
+    if glass:
+        css += (here / "glass.css").read_text(encoding="utf-8")
     st.html(f"<style>{root}{css}{sw}</style>")

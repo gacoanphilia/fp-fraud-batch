@@ -44,6 +44,8 @@ CUSTOM_LABELS = ["Utama", "Warna 2", "Warna 3", "Warna 4", "Warna 5", "Fraud"]
 CUSTOM_DEFAULT = ["#ff8a3d", "#2ec4b6", "#8f7cf7", "#f4c430", "#4ea8f5", "#ff4d6d"]
 
 DEFAULT_MODE = "gelap"
+STYLES = ["Solid", "Kaca"]   # Kaca = kartu transparan dengan blur (glass.css)
+DEFAULT_STYLE = "Solid"
 DEFAULT_PALETTE = "Hijau Neon"
 
 # Warna netral per mode: latar, kartu, garis, dan teks

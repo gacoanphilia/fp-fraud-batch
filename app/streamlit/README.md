@@ -9,6 +9,7 @@ app/streamlit/
 ├── palettes.py            DAFTAR PALET WARNA (ubah atau tambah palet di sini)
 ├── theme.py               tema aktif, format angka Indonesia, komponen kartu/tabel, gaya grafik
 ├── style.css              tata letak dan gaya; warnanya memakai variabel dari theme.py
+├── glass.css              tambahan gaya Kaca, dimuat hanya kalau dipilih
 ├── db.py                  koneksi PostgreSQL + semua query (agregasi di database)
 ├── views/
 │   ├── ringkasan.py       Halaman 1 · Ringkasan Transaksi
@@ -37,6 +38,8 @@ PostgreSQL memakai kolom skor per model (`prob_lr`, `prob_rf`, `prob_gbt`).
 ## Tampilan
 
 - **Gelap / Terang** dan **Palet warna** ada di panel kiri dan berlaku untuk semua halaman, grafik, dan tabel.
+- **Solid / Kaca**: gaya Kaca membuat kartu transparan dengan blur (`glass.css`, CSS standar). Kalau laptop terasa
+  berat atau proyektor kurang jelas, pakai Solid. Tampilan awal diatur lewat `DEFAULT_STYLE` di `palettes.py`.
 - Pilihan tersimpan di alamat (URL), jadi tidak hilang saat di-refresh dan bisa dibagikan sebagai link.
 - **Kustom**: pilih sendiri 6 warna. Warna yang terlalu samar terhadap latar digeser otomatis.
 - Menambah palet: salin satu entri di `palettes.py`, ganti nama dan 6 warnanya untuk mode gelap dan terang.

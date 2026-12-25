@@ -37,8 +37,8 @@
 /* Menu halaman (radio yang ditata menjadi daftar menu) */
 .st-key-hal [role="radiogroup"], .st-key-palet [role="radiogroup"] { gap: 3px; width: 100%; }
 .st-key-hal, .st-key-palet, .st-key-hal > div, .st-key-palet > div { width: 100% !important; }
-:is(.st-key-hal, .st-key-palet, .st-key-mode) label > div:first-child { display: none; }
-:is(.st-key-hal, .st-key-palet, .st-key-mode) label > div:last-child { padding: 0; margin: 0; }
+:is(.st-key-hal, .st-key-palet, .st-key-mode, .st-key-gaya) label > div:first-child { display: none; }
+:is(.st-key-hal, .st-key-palet, .st-key-mode, .st-key-gaya) label > div:last-child { padding: 0; margin: 0; }
 .st-key-hal label { width: 100%; margin: 0; padding: .42rem .7rem; border-radius: 8px; cursor: pointer; }
 .st-key-hal label:hover, .st-key-palet label:hover { background: var(--card2); }
 .st-key-hal label p { font-size: .9rem; font-weight: 550; color: var(--ink2); display: flex; align-items: center; gap: .6rem; }
@@ -46,15 +46,15 @@
 .st-key-hal label:has(input:checked) { background: var(--accent); }
 .st-key-hal label:has(input:checked) p, .st-key-hal label:has(input:checked) span { color: var(--on-accent) !important; font-weight: 700; }
 
-/* Tombol gelap / terang */
-.st-key-mode [role="radiogroup"] { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--card2);
+/* Tombol gelap / terang dan solid / kaca */
+:is(.st-key-mode, .st-key-gaya) [role="radiogroup"] { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--card2);
   border: 1px solid var(--line); border-radius: 9px; padding: 3px; width: 100%; }
-.st-key-mode, .st-key-mode > div { width: 100% !important; }
-.st-key-mode label { margin: 0; padding: .38rem; border-radius: 6px; justify-content: center; cursor: pointer; }
-.st-key-mode label p { font-size: .84rem; font-weight: 600; color: var(--ink2); display: flex; align-items: center; gap: .35rem; }
-.st-key-mode label p span[role="img"] { font-size: 17px; }
-.st-key-mode label:has(input:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.st-key-mode label:has(input:checked) p { color: var(--ink); }
+:is(.st-key-mode, .st-key-gaya), :is(.st-key-mode, .st-key-gaya) > div { width: 100% !important; }
+:is(.st-key-mode, .st-key-gaya) label { margin: 0; padding: .38rem; border-radius: 6px; justify-content: center; cursor: pointer; }
+:is(.st-key-mode, .st-key-gaya) label p { font-size: .84rem; font-weight: 600; color: var(--ink2); display: flex; align-items: center; gap: .35rem; }
+:is(.st-key-mode, .st-key-gaya) label p span[role="img"] { font-size: 17px; }
+:is(.st-key-mode, .st-key-gaya) label:has(input:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+:is(.st-key-mode, .st-key-gaya) label:has(input:checked) p { color: var(--ink); }
 
 /* Daftar palet dengan contoh warna */
 .st-key-palet label { width: 100%; align-items: center; margin: 0; padding: .36rem .6rem; border-radius: 7px; justify-content: space-between; cursor: pointer; }

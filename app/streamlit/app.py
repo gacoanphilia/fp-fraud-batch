@@ -8,7 +8,7 @@ import re
 import streamlit as st
 
 import db
-from palettes import CUSTOM, CUSTOM_DEFAULT, CUSTOM_LABELS, DEFAULT_MODE, DEFAULT_PALETTE, MODES, PALETTES
+from palettes import CUSTOM, CUSTOM_DEFAULT, CUSTOM_LABELS, DEFAULT_MODE, DEFAULT_PALETTE, DEFAULT_STYLE, MODES, PALETTES, STYLES
 from theme import MODEL_SHORT, PROB_COL, card, html, icon, inject_css, num
 from views import alert, model, pola, ringkasan
 
@@ -23,10 +23,11 @@ PAGES = {
 }
 
 # --- Ingat pilihan pengguna --------------------------------------------------
-# Mode, palet, dan halaman disimpan di alamat (URL), jadi tidak hilang saat halaman dimuat ulang.
+# Mode, gaya, palet, dan halaman disimpan di alamat (URL), jadi tidak hilang saat halaman dimuat ulang.
 ss, qp = st.session_state, st.query_params
 if "mode" not in ss:
     ss.mode = qp.get("mode") if qp.get("mode") in MODES else DEFAULT_MODE
+    ss.gaya = qp.get("gaya") if qp.get("gaya") in STYLES else DEFAULT_STYLE
     ss.palet = qp.get("palet") if qp.get("palet") in [*PALETTES, CUSTOM] else DEFAULT_PALETTE
     ss.hal = qp.get("hal") if qp.get("hal") in PAGES else next(iter(PAGES))
     saved = qp.get("warna", "").split("-")
@@ -50,6 +51,8 @@ with st.sidebar:
     html('<p class="sec">Tampilan</p>')
     st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed",
              format_func=lambda m: {"gelap": ":material/dark_mode: Gelap", "terang": ":material/light_mode: Terang"}[m])
+    st.radio("Gaya", STYLES, key="gaya", horizontal=True, label_visibility="collapsed",
+             format_func=lambda g: {"Solid": ":material/square: Solid", "Kaca": ":material/blur_on: Kaca"}[g])
     html('<p class="sec">Palet warna</p>')
     st.radio("Palet warna", [*PALETTES, CUSTOM], key="palet", label_visibility="collapsed")
     if ss.palet == CUSTOM:
@@ -61,7 +64,7 @@ with st.sidebar:
         st.cache_data.clear()
         st.rerun()
 
-state = {"mode": ss.mode, "palet": ss.palet, "hal": ss.hal}
+state = {"mode": ss.mode, "gaya": ss.gaya, "palet": ss.palet, "hal": ss.hal}
 if ss.palet == CUSTOM:
     state["warna"] = "-".join(ss[f"kustom_{i}"].lstrip("#") for i in range(6))
 if qp.to_dict() != state:
