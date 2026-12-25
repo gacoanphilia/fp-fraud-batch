@@ -23,7 +23,8 @@ def engine():
         port=os.getenv("PG_PORT", "5433"),
         db=os.getenv("PG_DB", "fraud_warehouse"),
     )
-    return create_engine(url, pool_pre_ping=True)
+    sslmode = os.getenv("PG_SSLMODE")  # "require" untuk Neon
+    return create_engine(url, pool_pre_ping=True, connect_args={"sslmode": sslmode} if sslmode else {})
 
 
 def q(sql: str, **params) -> pd.DataFrame:
