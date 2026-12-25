@@ -70,7 +70,6 @@ def readable(c: str, on: str, ink: str, target: float) -> str:
 @dataclass(frozen=True)
 class Theme:
     mode: str
-    palette: str
     cats: tuple            # 5 warna kategori; cats[0] = warna utama
     fraud: str
     bg: str
@@ -122,7 +121,7 @@ def current() -> Theme:
     mode = st.session_state.get("mode", DEFAULT_MODE)
     name = st.session_state.get("palet", DEFAULT_PALETTE)
     c = palette_colors(name, mode)
-    return Theme(mode=mode, palette=name, cats=tuple(c[:5]), fraud=c[5], **MODES[mode])
+    return Theme(mode=mode, cats=tuple(c[:5]), fraud=c[5], **MODES[mode])
 
 
 # --- Format angka (Indonesia) -----------------------------------------------

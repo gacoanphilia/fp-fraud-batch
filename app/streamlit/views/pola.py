@@ -27,7 +27,7 @@ def _hourly(T, test_lo: int, test_hi: int):
         fig.add_scatter(x=h.step, y=h.n_fraud, mode="lines", line=dict(color=T.fraud, width=1.3),
                         hovertemplate="Step %{x}<br>%{y:,.0f} fraud<extra></extra>", row=2, col=1)
         style(fig, 380, legend=False)
-        for i, ann in enumerate(fig.layout.annotations):
+        for ann in fig.layout.annotations:
             ann.update(font=dict(size=12, color=T.ink2), x=0, xanchor="left")
         # Penanda periode: garis tegak di awal validasi, awal uji, dan akhir uji
         for x, lbl in ((1, "Latih"), (VALID_START, "Validasi"), (test_lo, "Uji"), (test_hi + 1, "Tidak dipakai model")):
@@ -97,7 +97,7 @@ def _dest_new(T):
     rate = piv[1] / (piv[0] + piv[1])
     with card("tujuan"):
         head(f"Akun tujuan baru {ratio(rate.get(1, 0), rate.get(0, 0))} lebih berisiko",
-             "Akun baru = belum pernah menerima dana sebelum transaksi ini.", "Seluruh data")
+             "Akun baru = belum pernah menerima dana sebelumnya. TRANSFER & CASH_OUT, step 1–400.", "Data model")
         y = [rate.get(0, 0) * 100, rate.get(1, 0) * 100]
         fig = go.Figure(go.Bar(
             y=["Sudah punya riwayat", "Akun tujuan baru"], x=y, orientation="h", width=0.5,

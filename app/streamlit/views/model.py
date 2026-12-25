@@ -4,10 +4,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import db
-from theme import (MODEL_SHORT, card, current, esc, head, kpis, mix, note, num, pct, pill, ratio, rgba, short, show,
+from theme import (MODEL_SHORT, PROB_COL, card, current, esc, head, kpis, mix, note, num, pct, pill, ratio, rgba, short, show,
                    style, table)
 
-MODELS = ["Logistic Regression", "Random Forest", "Gradient-Boosted Trees"]
+MODELS = list(PROB_COL)  # LR, RF, GBT
 
 
 def _simulation(T, mm, model, thr, types, steps):

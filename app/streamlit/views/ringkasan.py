@@ -132,9 +132,9 @@ def _top(best, thr, types, steps):
 
 
 def _quality(dq):
-    bad = dq[dq.status.str.upper() != "OK"]
+    n_cek = int((dq.status == "cek").sum())  # status "info" dan "dicatat" bukan masalah
     with card("kualitas"):
-        head("Validasi data lolos" if bad.empty else f"Validasi data: {len(bad)} catatan",
+        head("Validasi data lolos" if n_cek == 0 else f"Validasi data: {n_cek} perlu dicek",
              "Diperiksa PySpark sebelum data masuk ke model.", ALL)
         table([[f'<span class="wrap">{esc(str(r.pemeriksaan))}</span>', esc(str(r.hasil)),
                 pill(esc(str(r.status)), "ok" if str(r.status).upper() == "OK" else "")] for r in dq.itertuples()],

@@ -35,7 +35,7 @@ def q(sql: str, **params) -> pd.DataFrame:
 def table(name: str) -> pd.DataFrame:
     """Tabel kecil hasil pipeline (EDA, metrik, kurva) dibaca utuh."""
     allowed = {"eda_by_type", "eda_by_hour", "eda_amount_bins", "eda_amount_stats", "eda_flagged",
-               "eda_dest_new", "data_quality", "hourly_summary", "model_metrics", "confusion_matrix",
+               "eda_dest_new", "data_quality", "hourly_summary", "model_metrics",
                "threshold_table", "pr_curve", "feature_importance"}
     if name not in allowed:
         raise ValueError(name)
