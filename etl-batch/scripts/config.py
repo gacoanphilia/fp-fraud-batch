@@ -84,7 +84,7 @@ PG_HOST = os.getenv("PG_HOST", "target-postgres")
 PG_PORT = int(os.getenv("PG_PORT", 5432))
 PG_DB = os.getenv("PG_DB", "fraud_warehouse")
 PG_USER = os.getenv("PG_USER", "de_user")
-PG_PASSWORD = os.getenv("PG_PASSWORD", "password123")
+PG_PASSWORD = os.getenv("PG_PASSWORD", "")  # diisi dari etl-batch/.env
 
 # ---------------------------------------------------------------------------
 # Spark

@@ -2,6 +2,7 @@
 # PIPELINE DAG AIRFLOW: PAYSIM FRAUD DETECTION - BATCH ETL + MODELING
 # ==============================================================================
 
+import os
 from datetime import datetime, timedelta
 
 from airflow import DAG, settings
@@ -35,7 +36,7 @@ def register_postgres_connection():
         conn.host = 'target-postgres'       # nama service di docker-compose, BUKAN localhost
         conn.schema = 'fraud_warehouse'     # untuk tipe Postgres, "schema" = nama database
         conn.login = 'de_user'
-        conn.set_password('password123')
+        conn.set_password(os.environ['PG_PASSWORD'])  # dari etl-batch/.env lewat docker-compose
         conn.port = 5432                    # port di dalam jaringan Docker (bukan 5433)
         session.commit()
         print(f">> Koneksi '{POSTGRES_CONN_ID}' berhasil didaftarkan.")

@@ -58,7 +58,7 @@ Tanpa Docker (butuh Python 3.10+ dan database di `localhost:5433`):
 
 ```bash
 pip install -r requirements.txt
-PG_HOST=localhost PG_PORT=5433 PG_PASSWORD=password123 streamlit run app.py
+PG_HOST=localhost PG_PORT=5433 PG_PASSWORD=isi_dari_env streamlit run app.py
 ```
 
-Di PowerShell: `$env:PG_HOST="localhost"; $env:PG_PORT="5433"; $env:PG_PASSWORD="password123"; streamlit run app.py`
+Di PowerShell: `$env:PG_HOST="localhost"; $env:PG_PORT="5433"; $env:PG_PASSWORD="isi_dari_env"; streamlit run app.py`

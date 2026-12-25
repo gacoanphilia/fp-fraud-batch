@@ -45,15 +45,17 @@ Prasyarat: Docker Desktop menyala, dengan **RAM minimal 8 GB** (Settings → Res
 
 1. Unduh dataset dari <https://www.kaggle.com/datasets/ealaxi/paysim1>, ekstrak, **rename** file
    `PS_20174392719_1491204439457_log.csv` menjadi **`paysim.csv`**, lalu taruh di `etl-batch/data/raw/paysim.csv`.
-2. Masuk ke folder `etl-batch` dan nyalakan container:
+2. Masuk ke folder `etl-batch`, salin `.env.example` menjadi `.env`, lalu isi password-nya (huruf dan angka saja).
+   File `.env` tidak ikut di-push. Setelah itu nyalakan container:
    ```bash
    cd etl-batch
+   cp .env.example .env
    docker compose up -d --build --remove-orphans
    ```
    Build pertama butuh beberapa menit (unduhan ±1 GB). Cek dengan `docker compose ps`: harus ada
    `fp-target-postgres`, `fp-airflow-meta-db`, `fp-airflow-webserver`, `fp-airflow-scheduler` berstatus running
    (`airflow-init` selesai lalu berhenti, itu normal).
-3. Buka Airflow di **http://localhost:8081** (user `admin`, password `admin`).
+3. Buka Airflow di **http://localhost:8081** (user `admin`, password = `AIRFLOW_ADMIN_PASSWORD` di `.env`).
 4. Klik DAG **`paysim_fraud_batch_pipeline`**, aktifkan toggle-nya, lalu klik **▶ Trigger DAG**.
 5. Tunggu keenam task hijau (±5–10 menit).
 6. Cek hasil di database:
@@ -66,7 +68,7 @@ Prasyarat: Docker Desktop menyala, dengan **RAM minimal 8 GB** (Settings → Res
    Hasilnya: jumlah baris tabel utama, kualitas data, perbandingan model, jumlah transaksi per tingkat risiko,
    dan 10 transaksi dengan skor fraud tertinggi.
 
-Akses database dari DBeaver: host `localhost`, port `5433`, database `fraud_warehouse`, user `de_user`, password `password123`.
+Akses database dari DBeaver: host `localhost`, port `5433`, database `fraud_warehouse`, user `de_user`, password = `PG_PASSWORD` di `.env`.
 
 ```bash
 docker compose logs -f airflow-scheduler   # melihat log saat task berjalan

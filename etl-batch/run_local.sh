@@ -13,7 +13,7 @@ echo ">> 2/4 Modeling & Scoring (Spark MLlib)";    python scripts/fraud_model.py
 if [ "${SKIP_LOAD:-0}" != "1" ]; then
   echo ">> 3/4 Load ke tabel staging";             python scripts/load_to_staging.py
   echo ">> 4/4 Upsert staging -> warehouse"
-  export PGPASSWORD="${PG_PASSWORD:-password123}"
+  export PGPASSWORD="${PG_PASSWORD:?Isi PG_PASSWORD dulu, mis. export PG_PASSWORD=...}"
   psql -h "$PG_HOST" -p "$PG_PORT" -U "${PG_USER:-de_user}" -d "${PG_DB:-fraud_warehouse}" -v ON_ERROR_STOP=1 -q -f sql/init_fraud.sql
   psql -h "$PG_HOST" -p "$PG_PORT" -U "${PG_USER:-de_user}" -d "${PG_DB:-fraud_warehouse}" -v ON_ERROR_STOP=1 -q -f sql/upsert_warehouse.sql
 else
