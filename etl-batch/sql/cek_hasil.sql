@@ -20,6 +20,8 @@ SELECT model,
        ROUND(recall::numeric, 3)    AS recall,
        ROUND(precision::numeric, 3) AS precision,
        ROUND(threshold::numeric, 3) AS threshold,
+       tp                           AS fraud_tertangkap,
+       fp                           AS alarm_palsu,
        is_best
 FROM model_metrics
 ORDER BY pr_auc DESC;

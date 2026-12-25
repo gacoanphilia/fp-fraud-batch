@@ -3,6 +3,7 @@
 # ==============================================================================
 # Semua nilai punya default yang cocok untuk container Airflow (docker-compose),
 # dan bisa diubah lewat environment variable kalau dijalankan di laptop.
+import json
 import os
 from pathlib import Path
 
@@ -43,6 +44,37 @@ RF_TREES = int(os.getenv("RF_TREES", 60))
 GBT_ITER = int(os.getenv("GBT_ITER", 60))
 # Proporsi transaksi normal di data latih yang dipakai (1.0 = semua; 0.3 = undersampling 30%)
 TRAIN_NEG_FRACTION = float(os.getenv("TRAIN_NEG_FRACTION", 1.0))
+
+# ---------------------------------------------------------------------------
+# Hasil tuning (ditulis oleh scripts/tune_model.py, dibaca oleh scripts/fraud_model.py)
+# ---------------------------------------------------------------------------
+# Kalau file ini belum ada, dipakai DEFAULT_PARAMS = setelan lama sebelum tuning.
+MODEL_PARAMS_PATH = Path(os.getenv("MODEL_PARAMS_PATH", Path(__file__).resolve().parent / "model_params.json"))
+DEFAULT_PARAMS = {
+    # Aturan memilih threshold di data validasi: "f1", "f0.5", atau "precision:0.30"
+    "threshold_rule": "f1",
+    "gbt": {
+        "class_weight": "full",   # "none" | "sqrt" | "full"
+        "neg_fraction": 1.0,      # proporsi transaksi normal yang dipakai (undersampling data latih)
+        "maxDepth": 5,
+        "maxIter": GBT_ITER,
+        "stepSize": 0.1,
+        "minInstancesPerNode": 1,
+    },
+}
+
+
+def load_model_params():
+    """Gabungkan DEFAULT_PARAMS dengan isi model_params.json (kalau ada)."""
+    params = {**DEFAULT_PARAMS, "gbt": dict(DEFAULT_PARAMS["gbt"])}
+    if MODEL_PARAMS_PATH.exists():
+        saved = json.loads(MODEL_PARAMS_PATH.read_text(encoding="utf-8"))
+        params["threshold_rule"] = saved.get("threshold_rule", params["threshold_rule"])
+        params["gbt"].update(saved.get("gbt", {}))
+        print(f">> [PARAM] Memakai hasil tuning: {MODEL_PARAMS_PATH.name}")
+    else:
+        print(">> [PARAM] model_params.json belum ada, memakai setelan awal (tanpa tuning)")
+    return params
 
 # ---------------------------------------------------------------------------
 # PostgreSQL (tahap Load)
