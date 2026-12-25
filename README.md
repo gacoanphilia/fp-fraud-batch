@@ -1,36 +1,134 @@
-# Deteksi Fraud Transaksi Mobile Money
+# Deteksi Fraud Transaksi Mobile Money dengan Batch Processing
 
-## Analisis Pola Transaksi dan Identifikasi Aktivitas Fraud Menggunakan PySpark
+**FINAL PROJECT ANALISIS BIG DATA**
+**Program Studi**: S-1 Sains Data
+**Semester**: Gasal 2026/2027
 
-Final Project Analisis Big Data. Proyek ini mengolah 6,36 juta transaksi mobile money sintetis (PaySim) dengan
-**batch processing** untuk menemukan pola transaksi fraud dan membangun model deteksi fraud.
+**Dosen Pengampu**: Dr. Muhammad Ahsan, S.Si., M.Si.
 
-## Core Idea
+**Anggota Kelompok**
 
-Data transaksi historis diproses sekaligus oleh pipeline batch (Airflow + PySpark + Spark MLlib), lalu hasilnya
-(transaksi bersekor risiko, metrik model, dan ringkasan EDA) disimpan di data warehouse PostgreSQL.
+| No | Nama | NRP |
+|----|------|-----|
+| 1 | Dewa Putra Yuda | 5052241012 |
+| 2 | Shafa Agnia Ramadhani | 5052241029 |
+| 3 | Najwa Aulia | 5052241035 |
 
-> Versi ini berisi tahap **ETL batch**. Dashboard Streamlit adalah tahap berikutnya.
+## Tujuan Proyek
 
-## Project Objective
+Proyek ini mengolah 6,36 juta transaksi mobile money (PaySim) dengan pipeline batch untuk menjawab tiga pertanyaan:
 
-- Mengidentifikasi karakteristik dan pola transaksi fraud dibanding transaksi normal
-- Menerapkan batch processing dengan PySpark untuk mengolah data transaksi berskala besar
-- Membangun dan mengevaluasi model machine learning untuk mendeteksi transaksi yang berpotensi fraud
+1. Bagaimana karakteristik transaksi fraud dibandingkan transaksi normal?
+2. Bagaimana membangun model deteksi fraud pada data transaksi berskala besar?
+3. Bagaimana menyajikan hasil deteksi agar mudah dipantau analis?
 
-## Project Structure
+### Temuan Utama
 
-- `notebooks/` - Notebook analisis (01 data understanding, 02 data preparation)
-- `etl-batch/` - Pipeline batch
-  - `dags/` - DAG Airflow
-  - `scripts/` - Extract & transform (PySpark), modeling (Spark MLlib), load
-  - `sql/` - Skema warehouse, upsert, dan query cek hasil
-  - `docker/` - Dockerfile image Airflow + PySpark
-  - `data/` - Dataset mentah (`raw/`) dan hasil olahan (`processed/`)
+1. **Fraud sangat jarang dan terpusat.** Hanya 8.213 dari 6.362.620 transaksi (0,129%) yang fraud, semuanya pada TRANSFER dan CASH_OUT.
+2. **Polanya berbeda dari transaksi normal.** Median nominal fraud 441.423, sedangkan transaksi normal 74.678. Pada data pemodelan, 63,2% fraud menuju akun yang belum pernah menerima dana, dibanding 15,1% pada transaksi normal.
+3. **Alarm palsu turun setelah tuning.** Gradient-Boosted Trees (GBT) menjadi model terbaik. Alarm palsunya di data uji turun dari 1.795 menjadi 262, sementara fraud yang tertangkap naik dari 373 menjadi 432 dari 1.076.
+4. **Pemeriksaan bisa difokuskan.** Tingkat risiko Tinggi dan Sedang hanya mencakup 0,74% transaksi uji, tetapi memuat 56,0% fraud.
 
-Cara menjalankan: lihat [`etl-batch/README.md`](etl-batch/README.md).
+### Hasil Model
 
-## Dataset
+Data uji: step 301–400, 748.992 transaksi, 1.076 di antaranya fraud.
 
-Synthetic Financial Datasets for Fraud Detection (PaySim) — <https://www.kaggle.com/datasets/ealaxi/paysim1>
-(Lopez-Rojas, Elmir & Axelsson, 2016).
+| Model | PR-AUC | ROC-AUC | Precision | Recall | Fraud tertangkap | Alarm palsu |
+|---|---|---|---|---|---|---|
+| **GBT, setelah tuning** | **0,423** | 0,936 | 62,2% | 40,1% | 432 | 262 |
+| GBT, sebelum tuning | 0,329 | 0,934 | 17,2% | 34,7% | 373 | 1.795 |
+| Random Forest | 0,245 | 0,933 | 16,5% | 24,1% | 259 | 1.306 |
+| Logistic Regression | 0,208 | 0,866 | 40,5% | 19,3% | 208 | 306 |
+| Aturan lama `isFlaggedFraud` | 0,002 | 0,500 | 100% | 0,1% | 1 | 0 |
+
+PR-AUC dipakai sebagai metrik utama karena kelasnya sangat timpang. Tebakan acak hanya mencapai 0,0014. Model, hyperparameter, dan threshold dipilih dari data validasi (step 251–300), bukan data uji. Angka bisa sedikit bergeser antar-run karena pembagian partisi Spark.
+
+### Keterbatasan
+
+- PaySim adalah data simulasi. Sebagian pola jam merupakan artefak simulator, sehingga hasilnya belum tentu berlaku pada transaksi nyata.
+- Sekitar 60% fraud di data uji masih lolos pada threshold yang dipakai.
+- Selisih antar-percobaan tuning di data validasi kecil (PR-AUC 0,374 s.d. 0,390), jadi kenaikan di data uji perlu dibaca dengan hati-hati.
+
+## Arsitektur
+
+```
+paysim.csv ─► PySpark ─────────► Spark MLlib ─────► PostgreSQL ─────► Streamlit
+              validasi, EDA,     LR, RF, GBT,       fraud_warehouse   dashboard
+              dan fitur          skor risiko
+└──────────────── dijalankan berurutan oleh Airflow ───────────────┘
+```
+
+Semua layanan berjalan di Docker. Rincian task, tabel, dan pengaturannya ada di [`etl-batch/README.md`](etl-batch/README.md), sedangkan isi tiap halaman dashboard ada di [`app/streamlit/README.md`](app/streamlit/README.md).
+
+## Sumber Data
+
+- **Dataset:** Synthetic Financial Datasets for Fraud Detection (PaySim), Kaggle. https://www.kaggle.com/datasets/ealaxi/paysim1
+- **Sitasi:** E. A. Lopez-Rojas, A. Elmir, and S. Axelsson. PaySim: A Financial Mobile Money Simulator for Fraud Detection. In The 28th European Modeling and Simulation Symposium (EMSS), Larnaca, Cyprus, 2016.
+- **Berkas:** `paysim.csv` (6.362.620 baris, 11 kolom, 743 jam). File ini tidak disimpan di repositori karena ukurannya besar, jadi perlu diunduh sendiri.
+
+## Tautan Notebook
+
+| Notebook | Isi |
+|---|---|
+| [`01_data_understanding.ipynb`](notebooks/01_data_understanding.ipynb) | EDA seluruh data: jenis transaksi, nominal, pola waktu, saldo |
+| [`02_data_preparation.ipynb`](notebooks/02_data_preparation.ipynb) | Validasi, fitur (window function), pembagian data berdasarkan waktu |
+| [`03_tuning_model.ipynb`](notebooks/03_tuning_model.ipynb) | Tuning untuk menurunkan alarm palsu, sebelum dan sesudah |
+
+## Cara Menjalankan
+
+Prasyarat: Docker Desktop dengan RAM minimal 8 GB.
+
+1. **Clone repositori ini:**
+```bash
+git clone https://github.com/gacoanphilia/fp-fraud-batch.git
+cd fp-fraud-batch
+```
+
+2. **Siapkan dataset.** Unduh dari Kaggle, ekstrak, ganti nama filenya menjadi `paysim.csv`, lalu taruh di `etl-batch/data/raw/`.
+
+3. **Isi password.** Salin contoh konfigurasi, lalu isi keempat nilainya di `.env`:
+```bash
+cd etl-batch
+cp .env.example .env
+```
+
+4. **Nyalakan semua layanan** (build pertama mengunduh sekitar 1 GB):
+```bash
+docker compose up -d --build
+```
+
+5. **Jalankan pipeline.** Buka http://localhost:8081, masuk sebagai `admin`, lalu aktifkan DAG `paysim_fraud_batch_pipeline`. Run pertama langsung berjalan. Tunggu sampai keenam task hijau.
+
+6. **Buka dashboard** di http://localhost:8501.
+
+## Struktur Direktori
+
+```
+fp-fraud-batch/
+├── README.md                 # file ini
+├── LICENSE                   # MIT, untuk kode dan notebook
+├── notebooks/                # EDA, persiapan data, dan tuning
+├── etl-batch/                # pipeline batch
+│   ├── dags/                 # DAG Airflow
+│   ├── scripts/              # ETL, modeling, tuning, dan load
+│   ├── sql/                  # skema warehouse, upsert, dan cek hasil
+│   ├── docker/               # image Airflow + PySpark
+│   ├── data/                 # dataset dan hasil olahan (tidak di-push)
+│   └── docker-compose.yml    # semua layanan, termasuk dashboard
+└── app/streamlit/            # dashboard
+```
+
+## Lisensi
+
+- **Kode dan notebook** berlisensi MIT (lihat `LICENSE`).
+- **Data** berasal dari Kaggle dan mengikuti ketentuan di halaman dataset. Lisensi MIT tidak berlaku untuk data ini.
+- **Font** Plus Jakarta Sans di `app/streamlit/static/` berlisensi SIL OFL (lihat `LISENSI-FONT.txt`).
+
+## Deklarasi Penggunaan AI
+
+- **Alat AI:** Claude (Anthropic)
+- **Tujuan penggunaan:** membantu menyusun kode pipeline, notebook, dan dashboard, menelusuri galat, serta menyunting teks README.
+- **Bagian yang dibantu:** `etl-batch/`, `app/streamlit/`, `notebooks/`, dan README.
+- **Verifikasi oleh tim:** pipeline, notebook tuning, dan dashboard dijalankan di laptop tim dengan dataset lengkap, lalu angka hasil model dicocokkan dengan outputnya. Tim bertanggung jawab atas seluruh kode, analisis, visualisasi, dan kesimpulan yang dikumpulkan.
+
+*Repositori ini disusun sebagai pemenuhan final project mata kuliah Analisis Big Data (S-1 Sains Data, Semester Gasal 2026/2027).*
