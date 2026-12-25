@@ -14,17 +14,25 @@ from theme import PROB_COL
 
 CACHE_TTL = 300  # detik; hasil query disimpan 5 menit
 
+def _cfg(key: str, default: str = "") -> str:
+    """Baca dari st.secrets (Streamlit Cloud), lalu dari environment (Docker/lokal)."""
+    try:
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
+    return _cfg(key, default)
 
 @st.cache_resource
 def engine():
     url = "postgresql+psycopg2://{u}:{p}@{h}:{port}/{db}".format(
-        u=os.getenv("PG_USER", "de_user"),
-        p=os.getenv("PG_PASSWORD", ""),
-        h=os.getenv("PG_HOST", "localhost"),
-        port=os.getenv("PG_PORT", "5433"),
-        db=os.getenv("PG_DB", "fraud_warehouse"),
+        u=_cfg("PG_USER", "de_user"),
+        p=_cfg("PG_PASSWORD", ""),
+        h=_cfg("PG_HOST", "localhost"),
+        port=_cfg("PG_PORT", "5433"),
+        db=_cfg("PG_DB", "fraud_warehouse"),
     )
-    sslmode = os.getenv("PG_SSLMODE")  # "require" untuk Neon
+    sslmode = _cfg("PG_SSLMODE")  # "require" untuk Neon
     return create_engine(url, pool_pre_ping=True, connect_args={"sslmode": sslmode} if sslmode else {})
 
 
@@ -49,7 +57,7 @@ def pipeline_status() -> tuple[bool, str]:
     try:
         n = q("SELECT (SELECT COUNT(*) FROM model_metrics) AS m, (SELECT COUNT(*) FROM trx_scored) AS t")
     except Exception as e:  # database belum hidup / tabel belum dibuat
-        where = f"{os.getenv('PG_HOST', 'localhost')}:{os.getenv('PG_PORT', '5433')}/{os.getenv('PG_DB', 'fraud_warehouse')}"
+        where = f"{_cfg('PG_HOST', 'localhost')}:{_cfg('PG_PORT', '5433')}/{_cfg('PG_DB', 'fraud_warehouse')}"
         first = str(e).strip().splitlines()[0][:160]
         return False, L(f"Belum bisa membaca database {where}. Pastikan container fp-target-postgres berjalan. Detail: {first}",
                         f"Cannot read the database at {where}. Make sure the fp-target-postgres container is running. Details: {first}")
