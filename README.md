@@ -14,6 +14,8 @@
 | 2 | Shafa Agnia Ramadhani | 5052241029 |
 | 3 | Najwa Aulia | 5052241035 |
 
+**Dashboard online**: https://fraud-detection-bigdata2026-dscits.streamlit.app
+
 ## Tujuan Proyek
 
 Proyek ini mengolah 6,36 juta transaksi mobile money (PaySim) dengan pipeline batch untuk menjawab tiga pertanyaan:
@@ -26,8 +28,8 @@ Proyek ini mengolah 6,36 juta transaksi mobile money (PaySim) dengan pipeline ba
 
 1. **Fraud sangat jarang dan terpusat.** Hanya 8.213 dari 6.362.620 transaksi (0,129%) yang fraud, semuanya pada TRANSFER dan CASH_OUT.
 2. **Polanya berbeda dari transaksi normal.** Median nominal fraud 441.423, sedangkan transaksi normal 74.678. Pada data pemodelan, 63,2% fraud menuju akun yang belum pernah menerima dana, dibanding 15,1% pada transaksi normal.
-3. **Alarm palsu turun setelah tuning.** Gradient-Boosted Trees (GBT) menjadi model terbaik. Alarm palsunya di data uji turun dari 1.795 menjadi 262, sementara fraud yang tertangkap naik dari 373 menjadi 432 dari 1.076.
-4. **Pemeriksaan bisa difokuskan.** Tingkat risiko Tinggi dan Sedang hanya mencakup 0,74% transaksi uji, tetapi memuat 56,0% fraud.
+3. **Alarm palsu turun tajam setelah tuning.** Gradient-Boosted Trees (GBT) menjadi model terbaik. Alarm palsunya di data uji turun dari 1.795 menjadi 43 dan precision naik dari 17,2% menjadi 87,8%. Sebagai gantinya, fraud yang tertangkap turun dari 373 menjadi 310 dari 1.076.
+4. **Pemeriksaan bisa difokuskan.** Tingkat risiko Tinggi dan Sedang hanya mencakup 0,50% transaksi uji (3.769), tetapi memuat 49,9% fraud (537).
 
 ### Hasil Model
 
@@ -35,18 +37,20 @@ Data uji: step 301–400, 748.992 transaksi, 1.076 di antaranya fraud.
 
 | Model | PR-AUC | ROC-AUC | Precision | Recall | Fraud tertangkap | Alarm palsu |
 |---|---|---|---|---|---|---|
-| **GBT, setelah tuning** | **0,423** | 0,936 | 62,2% | 40,1% | 432 | 262 |
+| **GBT, setelah tuning** | **0,379** | 0,936 | 87,8% | 28,8% | 310 | 43 |
 | GBT, sebelum tuning | 0,329 | 0,934 | 17,2% | 34,7% | 373 | 1.795 |
-| Random Forest | 0,245 | 0,933 | 16,5% | 24,1% | 259 | 1.306 |
+| Random Forest | 0,237 | 0,934 | 12,9% | 23,3% | 251 | 1.697 |
 | Logistic Regression | 0,208 | 0,866 | 40,5% | 19,3% | 208 | 306 |
 | Aturan lama `isFlaggedFraud` | 0,002 | 0,500 | 100% | 0,1% | 1 | 0 |
 
-PR-AUC dipakai sebagai metrik utama karena kelasnya sangat timpang. Tebakan acak hanya mencapai 0,0014. Model, hyperparameter, dan threshold dipilih dari data validasi (step 251–300), bukan data uji. Angka bisa sedikit bergeser antar-run karena pembagian partisi Spark.
+PR-AUC dipakai sebagai metrik utama karena kelasnya sangat timpang. Tebakan acak hanya mencapai 0,0014. Model, hyperparameter, dan threshold dipilih dari data validasi (step 251–300), bukan data uji. Threshold GBT yang terpilih adalah 0,900 dengan aturan F0.5, yang lebih mengutamakan precision.
+
+Angka di tabel berasal dari run pipeline 25 Desember 2026, sama dengan yang tampil di dashboard. Hasil GBT bisa bergeser antar-run karena undersampling mengikuti pembagian partisi Spark. Contohnya, run di notebook `03_tuning_model.ipynb` memakai setelan yang sama dan mendapat PR-AUC 0,423.
 
 ### Keterbatasan
 
 - PaySim adalah data simulasi. Sebagian pola jam merupakan artefak simulator, sehingga hasilnya belum tentu berlaku pada transaksi nyata.
-- Sekitar 60% fraud di data uji masih lolos pada threshold yang dipakai.
+- Sekitar 71% fraud di data uji (766 dari 1.076) masih lolos pada threshold yang dipakai. Karena itu model berperan sebagai alat bantu prioritas analis, bukan pemblokir otomatis.
 - Selisih antar-percobaan tuning di data validasi kecil (PR-AUC 0,374 s.d. 0,390), jadi kenaikan di data uji perlu dibaca dengan hati-hati.
 
 ## Arsitektur
@@ -58,7 +62,9 @@ paysim.csv ─► PySpark ─────────► Spark MLlib ───�
 └──────────────── dijalankan berurutan oleh Airflow ───────────────┘
 ```
 
-Semua layanan berjalan di Docker. Rincian task, tabel, dan pengaturannya ada di [`etl-batch/README.md`](etl-batch/README.md), sedangkan isi tiap halaman dashboard ada di [`app/streamlit/README.md`](app/streamlit/README.md).
+Semua layanan berjalan di Docker. Dashboard versi online berjalan di Streamlit Community Cloud dan membaca salinan database di [Neon](https://neon.com) (PostgreSQL di cloud). Salinan ini tidak tersinkron otomatis, jadi perlu dimuat ulang setiap kali hasil pipeline berubah.
+
+Rincian task, tabel, dan pengaturannya ada di [`etl-batch/README.md`](etl-batch/README.md), sedangkan isi tiap halaman dashboard ada di [`app/streamlit/README.md`](app/streamlit/README.md).
 
 ## Sumber Data
 
