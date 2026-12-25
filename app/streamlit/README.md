@@ -6,6 +6,8 @@ Isinya baru muncul setelah DAG `paysim_fraud_batch_pipeline` selesai dijalankan 
 ```
 app/streamlit/
 ├── app.py                 panel kiri (menu, tombol Tampilan & bahasa), kepala halaman, baris filter
+├── browser.py             JavaScript kecil: tombol ke atas, tutup menu di HP
+├── prefs.py               mengingat bahasa, tampilan (URL + cookie), dan filter (URL)
 ├── i18n.py                dua bahasa: L("Indonesia", "English") dan kamus teks dari database
 ├── palettes.py            DAFTAR PALET WARNA (ubah atau tambah palet di sini)
 ├── theme.py               tema aktif, format angka per bahasa, komponen kartu/tabel, gaya grafik
@@ -42,10 +44,11 @@ PostgreSQL memakai kolom skor per model (`prob_lr`, `prob_rf`, `prob_gbt`).
 
 - Semua pengaturan ada di tombol **Tampilan & bahasa** di panel kiri, dan berlaku untuk semua halaman, grafik, dan tabel.
 - **Bahasa Indonesia / Inggris**: teks, format angka (1.234,5 atau 1,234.5), dan kolom CSV ikut berubah.
-  Bahasa awal diatur lewat `DEFAULT_LANG` di `i18n.py`.
+  Bahasa awal diatur lewat `DEFAULT_LANG` di `prefs.py`.
 - **Solid / Kaca**: gaya Kaca membuat kartu transparan dengan blur (`glass.css`, CSS standar). Kalau laptop terasa
   berat atau proyektor kurang jelas, pakai Solid. Tampilan awal diatur lewat `DEFAULT_STYLE` di `palettes.py`.
-- Pilihan tersimpan di alamat (URL), jadi tidak hilang saat di-refresh dan bisa dibagikan sebagai link.
+- Setiap pilihan langsung berlaku. Bahasa dan tampilan diingat browser selama satu tahun (cookie). Semua pilihan, termasuk
+  filter, juga ditulis di alamat (URL), jadi tidak hilang saat di-refresh dan bisa dibagikan sebagai link.
 - **Kustom**: pilih sendiri 6 warna. Warna yang terlalu samar terhadap latar digeser otomatis.
 - Menambah palet: salin satu entri di `palettes.py`, ganti nama dan 6 warnanya untuk mode gelap dan terang.
   Urutannya: warna utama, empat warna kategori, lalu warna fraud.

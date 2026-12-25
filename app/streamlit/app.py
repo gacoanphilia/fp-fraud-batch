@@ -4,55 +4,29 @@ Membaca tabel hasil pipeline batch (Airflow + PySpark + Spark MLlib) dari Postgr
 Jalankan:  streamlit run app.py
 """
 
-import re
-
 import streamlit as st
 
+import browser
 import db
-from i18n import DEFAULT_LANG, L, LANGS, tr
-from palettes import (
-    CUSTOM,
-    CUSTOM_DEFAULT,
-    CUSTOM_LABELS,
-    DEFAULT_MODE,
-    DEFAULT_PALETTE,
-    DEFAULT_STYLE,
-    MODES,
-    PALETTES,
-    STYLES,
-)
+import prefs
+from i18n import L, tr
+from palettes import CUSTOM, CUSTOM_LABELS, MODES, PALETTES, STYLES
+from prefs import LANGS
 from theme import MODEL_SHORT, PROB_COL, card, html, icon, inject_css, num
 from views import alert, model, pola, ringkasan, tentang
 
 st.set_page_config(
-    page_title="Deteksi Fraud · PaySim", page_icon=":material/shield:", layout="wide", initial_sidebar_state="expanded"
+    page_title="Deteksi Fraud · PaySim", page_icon=":material/shield:", layout="wide", initial_sidebar_state="auto"
 )
 
 # --- Ingat pilihan pengguna --------------------------------------------------
-# Bahasa, tampilan, dan halaman disimpan di alamat (URL), jadi tidak hilang saat halaman dimuat ulang.
+# Halaman disimpan di alamat (URL); bahasa dan tampilan diurus prefs.py.
 PAGE_IDS = ["ringkasan", "pola", "model", "alert", "tentang"]
 ss, qp = st.session_state, st.query_params
-
-
-def restore(key, options, default):
-    ss[key] = qp.get(key) if qp.get(key) in options else default
-
-
-if "mode" not in ss:
-    restore("bahasa", LANGS, DEFAULT_LANG)
-    restore("mode", MODES, DEFAULT_MODE)
-    restore("gaya", STYLES, DEFAULT_STYLE)
-    restore("palet", [*PALETTES, CUSTOM], DEFAULT_PALETTE)
-    restore("hal", PAGE_IDS, PAGE_IDS[0])
-    saved = qp.get("warna", "").split("-")
-    valid = len(saved) == 6 and all(re.fullmatch(r"[0-9a-fA-F]{6}", c) for c in saved)
-    for i, c in enumerate(CUSTOM_DEFAULT):
-        ss[f"kustom_{i}"] = "#" + saved[i] if valid else c
-# Streamlit menghapus nilai widget yang sedang tidak tampil; baris ini membuat filter
-# (awalan f_) dan warna kustom tetap tersimpan saat pindah halaman.
-for k in list(ss.keys()):
-    if str(k).startswith(("f_", "kustom_")):
-        ss[k] = ss[k]
+if "hal" not in ss:
+    ss.hal = qp.get("hal") if qp.get("hal") in PAGE_IDS else PAGE_IDS[0]
+    prefs.load()
+prefs.keep()
 
 inject_css()
 
@@ -93,6 +67,8 @@ GROUPS = {"dasbor": (L("Dasbor", "Dashboard"), PAGE_IDS[:4]), "tentang": (L("Ten
 # --- Panel kiri: tombol tampilan, lalu menu per kelompok ---------------------
 def go(page_id):
     ss.hal = page_id
+    ss.klik_menu = ss.get("klik_menu", 0) + 1
+    ss.tutup_menu = True
 
 
 def display_settings():
@@ -135,6 +111,8 @@ def display_settings():
             )
 
 
+
+
 with st.sidebar:
     html(
         f'<div class="brand"><div class="logo">{icon("shield")}</div>'
@@ -158,12 +136,6 @@ with st.sidebar:
             st.cache_data.clear()
             st.rerun()
 
-state = {k: ss[k] for k in ("bahasa", "mode", "gaya", "palet", "hal")}
-if ss.palet == CUSTOM:
-    state["warna"] = "-".join(ss[f"kustom_{i}"].lstrip("#") for i in range(6))
-if qp.to_dict() != state:
-    qp.from_dict(state)
-
 # --- Kepala halaman dan pemeriksaan data -------------------------------------
 page = ss.hal
 ready, msg = db.pipeline_status()
@@ -174,14 +146,27 @@ if ready:
     best = mm.loc[mm.is_best == True, "model"]  # noqa: E712
     best = best.iloc[0] if not best.empty else models[0]
     lo, hi, types_all = db.test_range()
+    thresholds = {m: float(mm.loc[mm.model == m, "threshold"].iloc[0]) for m in models}
+    limits = (MODEL_SHORT, thresholds, best, types_all, lo, hi)
+    prefs.load_filters(*limits)
+    # Tulis semua pilihan ke alamat (URL), jadi tidak hilang saat halaman di-refresh
+    state = {**prefs.as_params(), "hal": ss.hal, **prefs.filter_params(*limits)}
+    if qp.to_dict() != state:
+        qp.from_dict(state)
     info = (
         f"<span>{L('Data uji', 'Test data')} <b>step {lo}–{hi}</b></span>"
-        f"<span>{L('Model terbaik', 'Best model')} <b>{best}</b></span>"
+        f"<span>{L('Model terbaik', 'Best model')} <b class='long'>{best}</b><b class='brief'>{MODEL_SHORT[best]}</b></span>"
     )
 html(
     f'<div class="top"><div><div class="h">{PAGES[page][1]}</div><div class="s">{PAGES[page][2]}</div></div>'
     f'<div class="info">{info}</div></div>'
 )
+
+with st.container(key="skrip"):  # elemen tanpa tempat di tata letak
+    browser.to_top_button(L("Kembali ke atas", "Back to top"))
+    prefs.write_cookie()
+    if ss.pop("tutup_menu", False):
+        browser.close_menu_on_phone(ss.klik_menu)
 
 if page == "tentang":  # tetap bisa dibuka walau database belum siap
     tentang.render(mm if ready else None, best if ready else None)
@@ -203,13 +188,10 @@ def filters():
     """Baris filter untuk halaman yang memakai data uji."""
     with card("filter"):
         a, b, c, d = st.columns([1.15, 1.25, 1.35, 1.25], gap="medium")
-        ss.setdefault("f_model", best)
         m = a.selectbox(
             "Model", models, key="f_model", format_func=lambda x: x + (L(" (terbaik)", " (best)") if x == best else "")
         )
-        default = float(mm.loc[mm.model == m, "threshold"].iloc[0])
-        # Kunci slider ikut nama model: saat model diganti, threshold kembali ke bawaan model itu
-        ss.setdefault(f"f_thr_{m}", min(max(round(default, 3), 0.001), 0.999))
+        default = thresholds[m]  # tiap model punya slider sendiri, jadi threshold-nya diingat per model
         thr = b.slider(
             L("Threshold skor", "Score threshold"),
             0.001,
@@ -224,9 +206,7 @@ def filters():
                 f"{num(default, 3)}, chosen on validation data.",
             ),
         )
-        ss.setdefault("f_types", types_all)
         types = c.multiselect(L("Jenis transaksi", "Transaction type"), types_all, key="f_types")
-        ss.setdefault("f_steps", (lo, hi))
         d1, d2 = (lo - 1) // 24 + 1, (hi - 1) // 24 + 1
         steps = d.slider(
             L("Rentang step (jam ke-)", "Step range (hour)"),
@@ -240,6 +220,8 @@ def filters():
     if not types:
         st.warning(L("Pilih minimal satu jenis transaksi.", "Select at least one transaction type."))
         st.stop()
+    if thr == prefs.slider_default(default):
+        thr = default  # pakai nilai asli tanpa pembulatan, supaya angkanya sama persis dengan Ringkasan
     return m, thr, types, steps
 
 

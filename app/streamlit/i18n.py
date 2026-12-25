@@ -3,10 +3,7 @@
 - Teks di kode ditulis berdampingan: L("teks Indonesia", "English text").
 - Teks yang datang dari database (hasil pipeline) diterjemahkan lewat kamus DATA dengan fungsi tr().
 """
-import streamlit as st
-
-LANGS = {"id": "Indonesia", "en": "English"}
-DEFAULT_LANG = "id"
+import prefs
 
 DATA = {
     # Tabel data_quality
@@ -49,7 +46,7 @@ DATA = {
 
 
 def lang() -> str:
-    return st.session_state.get("bahasa", DEFAULT_LANG)
+    return prefs.get("bahasa")
 
 
 def L(indonesia: str, english: str) -> str:

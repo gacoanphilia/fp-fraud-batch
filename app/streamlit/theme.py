@@ -12,8 +12,9 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 
+import prefs
 from i18n import lang
-from palettes import (CUSTOM, CUSTOM_DEFAULT, DEFAULT_MODE, DEFAULT_PALETTE, DEFAULT_STYLE, MODES, PALETTES)
+from palettes import CUSTOM, MODES, PALETTES
 
 MODEL_SHORT = {
     "Logistic Regression": "LR",
@@ -112,15 +113,13 @@ class Theme:
 def palette_colors(name: str, mode: str) -> list[str]:
     if name == CUSTOM:
         m = MODES[mode]
-        raw = [st.session_state.get(f"kustom_{i}", c) for i, c in enumerate(CUSTOM_DEFAULT)]
-        return [readable(c, m["card"], m["ink"], 3.0) for c in raw]
+        return [readable(c, m["card"], m["ink"], 3.0) for c in prefs.colors()]
     return PALETTES[name][mode]
 
 
 def current() -> Theme:
-    """Tema untuk pengunjung ini. Dibaca dari session_state, jadi dua orang bisa memakai tema berbeda."""
-    mode = st.session_state.get("mode", DEFAULT_MODE)
-    name = st.session_state.get("palet", DEFAULT_PALETTE)
+    """Tema untuk pengunjung ini. Pilihannya diurus prefs.py per pengunjung, jadi dua orang bisa memakai tema berbeda."""
+    mode, name = prefs.get("mode"), prefs.get("palet")
     c = palette_colors(name, mode)
     return Theme(mode=mode, cats=tuple(c[:5]), fraud=c[5], **MODES[mode])
 
@@ -304,7 +303,7 @@ def inject_css():
     for i, c in enumerate(T.cats):
         v[f"c{i}"] = c
         v[f"c{i}-soft"] = rgba(c, 0.18 if T.mode == "gelap" else 0.13)
-    glass = st.session_state.get("gaya", DEFAULT_STYLE) == "Kaca"
+    glass = prefs.get("gaya") == "Kaca"
     if glass:
         v |= glass_vars(T)
     root = ":root{" + "".join(f"--{k}:{x};" for k, x in v.items()) + "}"

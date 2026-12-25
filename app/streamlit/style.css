@@ -56,7 +56,7 @@ p.sec { font-size: .78rem !important; font-weight: 650; color: var(--ink2) !impo
 
 /* Isi tombol "Tampilan & bahasa" (popover digambar di luar .stApp, jadi font dan warnanya diatur lagi) */
 [data-testid="stPopoverBody"] { background: var(--card) !important; border: 1px solid var(--line); border-radius: 18px; padding: .8rem .9rem 1rem !important;
-  width: 290px; max-height: min(620px, calc(100vh - 150px)); overflow: auto; color-scheme: var(--scheme); }
+  width: 290px; max-height: min(660px, calc(100vh - 175px)); overflow: auto; color-scheme: var(--scheme); }
 div[data-testid="stPopoverBody"] > div { background: transparent !important; }
 [data-testid="stPopoverBody"] :is(p, label) { font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
 [data-testid="stPopoverBody"] [data-testid="stVerticalBlock"] { gap: .5rem; }
@@ -70,6 +70,14 @@ div[data-testid="stPopoverBody"] > div { background: transparent !important; }
 .st-key-palet [role="radiogroup"] { gap: 3px; width: 100%; }
 .st-key-palet, .st-key-palet > div { width: 100% !important; }
 .st-key-palet label:hover { background: var(--card2); }
+
+/* Tombol ke atas (browser.py). Wadahnya tidak memakan tempat di halaman */
+.st-key-skrip, :has(> .st-key-skrip) { position: absolute !important; width: 0 !important; height: 0 !important; }
+.totop { position: fixed; right: 22px; bottom: 22px; z-index: 70; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); border: 0; box-shadow: 0 6px 18px -6px rgba(0,0,0,.55); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .18s, transform .18s, visibility .18s; }
+.totop.show { opacity: 1; visibility: visible; transform: none; }
+.totop .ms { font-size: 28px; }
+
 
 /* Tombol dua pilihan: bahasa, gelap / terang, solid / kaca */
 :is(.st-key-bahasa, .st-key-mode, .st-key-gaya) [role="radiogroup"] { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: var(--card2);
@@ -109,6 +117,7 @@ div[data-testid="stPopoverBody"] > div { background: transparent !important; }
 .top .info { display: flex; gap: .5rem; flex-wrap: wrap; }
 .top .info span { font-size: .78rem; color: var(--ink2); background: var(--card); border: 1px solid var(--line);
   border-radius: 99px; padding: .34rem .8rem; }
+.top .info .brief { display: none; }
 .top .info b { color: var(--ink); font-weight: 650; }
 
 /* ---------- Kartu ---------- */
@@ -206,5 +215,15 @@ div[data-testid="stPopoverBody"] > div { background: transparent !important; }
   .n6 .kico .ms { font-size: 16px; } .n6 .klab { padding-right: 1.9rem; min-height: 2.6em; } .n6 .kval { font-size: 1.3rem; }
   .tbl { font-size: .77rem; } .tbl th, .tbl td { padding: .42rem .34rem !important; } .st-key-card_teratas .meter, .st-key-card_banding .meter { display: none; } }
 @media (max-width: 1050px) { .flow { grid-template-columns: 1fr; } .flow > div::after { display: none; } .kpis.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 700px) { [data-testid="stElementContainer"]:has(.top) { position: static; } .block-container { padding: 3rem 1rem 2rem; } .kpis, .kpis.n4, .kpis.n6 { grid-template-columns: 1fr 1fr; } .kico { display: none; } }
+@media (max-width: 700px) { .block-container { padding: .75rem .75rem 5rem; }
+  /* Judul ringkas dan tetap menempel. Panel menimpa halaman di HP, jadi ruang tombol pembukanya selalu disediakan */
+  .stApp .top { padding: .6rem .8rem .65rem 3.1rem; gap: .35rem; border-radius: 18px; }
+  .top .h { font-size: 1.15rem; } .top .s { display: none; } .top > div { width: 100%; }
+  .top .info { gap: .3rem; flex-wrap: nowrap; } .top .info span { font-size: .68rem; padding: .16rem .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top .info .long { display: none; } .top .info .brief { display: inline; }
+  /* Pengaturan tampilan menjadi lembar di bawah layar, tidak bergantung pada posisi panel */
+  div[data-testid="stPopoverBody"] { position: fixed !important; inset: auto 12px 12px 12px !important; transform: none !important;
+    width: auto; max-width: none !important; margin: 0 !important; max-height: calc(100dvh - 110px); }
+  [data-testid="stExpandSidebarButton"] { left: 21px; top: 19px; } .totop { right: 16px; bottom: 16px; }
+  .kpis, .kpis.n4, .kpis.n6 { grid-template-columns: 1fr 1fr; } .kico { display: none; } }
 @media (prefers-reduced-motion: reduce) { .stApp * { transition: none !important; animation: none !important; } }
