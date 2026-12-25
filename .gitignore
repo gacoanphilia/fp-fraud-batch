@@ -1,28 +1,35 @@
-# Dataset
+# ===== Rahasia =====
+.env
+.env.*
+!.env.example
+
+# ===== Dataset dan hasil pipeline (dibuat ulang oleh pipeline) =====
 etl-batch/data/raw/*
 !etl-batch/data/raw/.gitkeep
-etl-batch/data/processed/*
-!etl-batch/data/processed/.gitkeep
-
-# Hasil pipeline
-etl-batch/models/*
-!etl-batch/models/.gitkeep
+etl-batch/data/processed/
+etl-batch/models/
 etl-batch/logs/*
 !etl-batch/logs/.gitkeep
 
-# Python
+# ===== Log dan file sementara =====
+*.log
+*.crc
+*.tmp
+
+# ===== Python =====
 __pycache__/
 *.py[cod]
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Virtual environment
 .venv/
 venv/
+.pyspark_env/
 
-# Environment variables
-.env
+# ===== Jupyter =====
+.ipynb_checkpoints/
 
-# VS Code
+# ===== Editor (konfigurasi pribadi) =====
 .vscode/
+.idea/
+
+# ===== OS =====
+Thumbs.db
+desktop.ini
