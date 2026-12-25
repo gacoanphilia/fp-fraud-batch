@@ -5,6 +5,12 @@ menjalankan pertama kali ada di [README utama](../README.md).
 
 > Semua perintah di bawah dijalankan **dari folder `etl-batch/`**.
 
+## Data mentah
+
+Pipeline membaca satu berkas `data/raw/paysim.csv`. Berkas ini tidak ada di repositori (diabaikan oleh `.gitignore`) dan harus diunduh manual dari [Kaggle PaySim](https://www.kaggle.com/datasets/ealaxi/paysim1). Langkahnya ada di [README utama](../README.md#cara-menjalankan), langkah 2.
+
+Letakkan di `etl-batch/data/raw/paysim.csv`. Folder `data/raw/` sudah ada dan hanya berisi `.gitkeep`, jadi cukup menaruh berkasnya di sana. Setelah itu jangan dibuka dan disimpan ulang dengan Excel, karena Excel bisa mengubah format angka dan tanggal.
+
 ## Layanan Docker
 
 | Container | Fungsi | Alamat dari laptop |

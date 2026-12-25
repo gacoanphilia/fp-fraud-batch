@@ -64,7 +64,7 @@ Semua layanan berjalan di Docker. Rincian task, tabel, dan pengaturannya ada di 
 
 - **Dataset:** Synthetic Financial Datasets for Fraud Detection (PaySim), Kaggle. https://www.kaggle.com/datasets/ealaxi/paysim1
 - **Sitasi:** E. A. Lopez-Rojas, A. Elmir, and S. Axelsson. PaySim: A Financial Mobile Money Simulator for Fraud Detection. In The 28th European Modeling and Simulation Symposium (EMSS), Larnaca, Cyprus, 2016.
-- **Berkas:** `paysim.csv` (6.362.620 baris, 11 kolom, 743 jam). File ini tidak disimpan di repositori karena ukurannya besar, jadi perlu diunduh sendiri.
+- **Berkas:** `paysim.csv` (6.362.620 baris, 11 kolom, 743 jam). File ini tidak disimpan di repositori karena ukurannya besar (sekitar 470 MB), jadi perlu diunduh sendiri. Langkah unduhnya ada di bagian Cara Menjalankan, langkah 2.
 
 ## Tautan Notebook
 
@@ -84,7 +84,9 @@ git clone https://github.com/gacoanphilia/fp-fraud-batch.git
 cd fp-fraud-batch
 ```
 
-2. **Siapkan dataset.** Unduh dari Kaggle, ekstrak, ganti nama filenya menjadi `paysim.csv`, lalu taruh di `etl-batch/data/raw/`.
+2. **Siapkan dataset.** Data tidak ada di repositori. Unduh dari [halaman PaySim di Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1) (perlu akun Kaggle gratis), lalu klik **Download**. Hasilnya berupa arsip `.zip`: ekstrak, ganti nama berkasnya menjadi `paysim.csv`, dan letakkan di `etl-batch/data/raw/`. Di Windows, lokasinya menjadi `D:\...\fp-fraud-batch\etl-batch\data\raw\paysim.csv`.
+
+   Cek cepat: file harus berisi 6.362.620 baris data dan 11 kolom (ditambah satu baris header). Jika nama atau lokasinya salah, task `run_pyspark_extract_transform` gagal dengan pesan `CSV tidak ditemukan`.
 
 3. **Isi password.** Salin contoh konfigurasi, lalu isi keempat nilainya di `.env`:
 ```bash
