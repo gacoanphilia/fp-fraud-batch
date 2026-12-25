@@ -4,21 +4,10 @@
 -- Dieksekusi otomatis saat container target-postgres PERTAMA KALI hidup,
 -- dan dijalankan ulang oleh task 'create_warehouse_tables' di DAG (aman karena IF NOT EXISTS).
 --
--- Alur pengisian (sama seperti ETS):
+-- Alur pengisian:
 --   script Python/PySpark -> tabel staging_* (ditimpa tiap run)
 --   -> sql/upsert_warehouse.sql -> tabel final di bawah ini (UPSERT berdasarkan PRIMARY KEY)
 -- =============================================================================
-
--- Bersih-bersih sisa versi lama (forecast sudah tidak dipakai). Aman bila tabel/kolom tidak ada.
-DROP TABLE IF EXISTS hourly_forecast;
-DROP TABLE IF EXISTS staging_hourly_forecast;
-DO $$ BEGIN
-    IF to_regclass('model_metrics') IS NOT NULL THEN
-        ALTER TABLE model_metrics DROP COLUMN IF EXISTS "mae",
-                                  DROP COLUMN IF EXISTS "rmse",
-                                  DROP COLUMN IF EXISTS "better_than_naive";
-    END IF;
-END $$;
 
 -- 1. TABEL FAKTA: transaksi data uji (step 301-400) + skor fraud dari model terbaik
 CREATE TABLE IF NOT EXISTS trx_scored (

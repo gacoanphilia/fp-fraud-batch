@@ -39,11 +39,8 @@ USE_BALANCE_FEATURES = os.getenv("USE_BALANCE_FEATURES", "0") == "1"
 #   artefak simulasi (jam sepi hampir semuanya fraud). Bisa dimatikan.
 USE_HOUR_FEATURE = os.getenv("USE_HOUR_FEATURE", "1") == "1"
 
-# Ukuran model (kecilkan kalau laptop lambat)
+# Jumlah pohon Random Forest (kecilkan kalau laptop lambat). Setelan GBT ada di model_params.json.
 RF_TREES = int(os.getenv("RF_TREES", 60))
-GBT_ITER = int(os.getenv("GBT_ITER", 60))
-# Proporsi transaksi normal di data latih yang dipakai (1.0 = semua; 0.3 = undersampling 30%)
-TRAIN_NEG_FRACTION = float(os.getenv("TRAIN_NEG_FRACTION", 1.0))
 
 # ---------------------------------------------------------------------------
 # Hasil tuning (ditulis oleh scripts/tune_model.py, dibaca oleh scripts/fraud_model.py)
@@ -57,7 +54,7 @@ DEFAULT_PARAMS = {
         "class_weight": "full",   # "none" | "sqrt" | "full"
         "neg_fraction": 1.0,      # proporsi transaksi normal yang dipakai (undersampling data latih)
         "maxDepth": 5,
-        "maxIter": GBT_ITER,
+        "maxIter": 60,
         "stepSize": 0.1,
         "minInstancesPerNode": 1,
     },
@@ -75,6 +72,7 @@ def load_model_params():
     else:
         print(">> [PARAM] model_params.json belum ada, memakai setelan awal (tanpa tuning)")
     return params
+
 
 # ---------------------------------------------------------------------------
 # PostgreSQL (tahap Load)
@@ -94,7 +92,7 @@ SPARK_SHUFFLE_PARTITIONS = os.getenv("SPARK_SHUFFLE_PARTITIONS", "16")
 
 
 def get_spark(app_name: str):
-    """Membuat SparkSession mode lokal (default 2 core, sama seperti ETS)."""
+    """Membuat SparkSession mode lokal (default 2 core)."""
     from pyspark.sql import SparkSession
 
     spark = (

@@ -1,7 +1,7 @@
 # ==============================================================================
 # IMAGE AIRFLOW + JAVA + PYSPARK + LIBRARY MACHINE LEARNING
 # ==============================================================================
-# Dasar: image resmi Airflow 2.8.1 (Python 3.10), versi yang sama dengan proyek ETS.
+# Dasar: image resmi Airflow 2.8.1 (Python 3.10).
 FROM apache/airflow:2.8.1-python3.10
 
 # Java dibutuhkan Spark. procps dibutuhkan script Spark untuk mengecek proses.

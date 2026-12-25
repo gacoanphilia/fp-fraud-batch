@@ -90,6 +90,12 @@ def metrics_at(y, p, thr):
     return dict(tp=tp, fp=fp, fn=fn, tn=tn, precision=precision, recall=recall, f1=f1)
 
 
+def confusion_rows(name, m):
+    """Hasil metrics_at() -> 4 baris tabel confusion_matrix."""
+    cells = [("Fraud", "Fraud", "tp"), ("Normal", "Fraud", "fp"), ("Fraud", "Normal", "fn"), ("Normal", "Normal", "tn")]
+    return [dict(model=name, actual=a, predicted=b, n=m[k]) for a, b, k in cells]
+
+
 def pick_threshold(y, p, rule="f1"):
     """Pilih threshold dari data VALIDASI.
 
@@ -178,7 +184,7 @@ def main():
 
     # Imbalance ditangani HANYA di data latih (tidak menyentuh validasi/uji -> tanpa leakage).
     # LR & RF = model pembanding dengan bobot penuh; GBT memakai setelan hasil tuning.
-    train_full, i1 = balance_train(train, "full", C.TRAIN_NEG_FRACTION)
+    train_full, i1 = balance_train(train, "full")
     train_gbt, i2 = balance_train(train, gbt["class_weight"], gbt["neg_fraction"])
     for nm, i in (("LR & RF", i1), ("GBT", i2)):
         print(f">> [SPLIT] latih {nm:7s} {i['n']:,} baris ({i['n_pos']:,} fraud) | "
@@ -196,7 +202,7 @@ def main():
         "Gradient-Boosted Trees": make_gbt(gbt),
     }
 
-    valid_pd_cache, results, fitted = {}, [], {}
+    results, fitted = [], {}
     test_cols = ["tx_id", "step", "hour_of_day", "type", "amount", "nameOrig", "nameDest",
                  "dest_prior_count", "dest_is_new", "isFlaggedFraud"]
     test = test.cache()
@@ -229,16 +235,14 @@ def main():
         prec, rec, _ = precision_recall_curve(y, p)
         idx = np.unique(np.linspace(0, len(prec) - 1, 300).astype(int))
         pr_rows += [dict(model=name, point_id=j, precision=float(prec[i]), recall=float(rec[i])) for j, i in enumerate(idx)]
-        cm_rows += [dict(model=name, actual=a, predicted=b, n=m[k]) for a, b, k in
-                    [("Fraud", "Fraud", "tp"), ("Normal", "Fraud", "fp"), ("Fraud", "Normal", "fn"), ("Normal", "Normal", "tn")]]
+        cm_rows += confusion_rows(name, m)
         last = pipe.stages[-1]
         if hasattr(last, "featureImportances"):
             imp = last.featureImportances.toArray()
-            fi_rows += [dict(model=name, feature=FEATURE_LABELS[f], importance=float(v_)) for f, v_ in zip(feats, imp)]
-        elif hasattr(last, "coefficients"):
-            coef = np.abs(last.coefficients.toArray())
-            coef = coef / coef.sum() if coef.sum() else coef
-            fi_rows += [dict(model=name, feature=FEATURE_LABELS[f], importance=float(v_)) for f, v_ in zip(feats, coef)]
+        else:  # Logistic Regression: |koefisien| dinormalkan
+            imp = np.abs(last.coefficients.toArray())
+            imp = imp / imp.sum() if imp.sum() else imp
+        fi_rows += [dict(model=name, feature=FEATURE_LABELS[f], importance=float(i)) for f, i in zip(feats, imp)]
 
     # Baseline: aturan lama isFlaggedFraud
     base = test_scores["Logistic Regression"]
@@ -247,8 +251,7 @@ def main():
     results.append(dict(task="klasifikasi", model="Aturan isFlaggedFraud", pr_auc=average_precision_score(yb, pb),
                         roc_auc=roc_auc_score(yb, pb), threshold=0.5, valid_pr_auc=np.nan, **mb,
                         n_test=len(yb), fraud_test=int(yb.sum()), train_seconds=0.0, feature_set="aturan simulasi"))
-    cm_rows += [dict(model="Aturan isFlaggedFraud", actual=a, predicted=b, n=mb[k]) for a, b, k in
-                [("Fraud", "Fraud", "tp"), ("Normal", "Fraud", "fp"), ("Fraud", "Normal", "fn"), ("Normal", "Normal", "tn")]]
+    cm_rows += confusion_rows("Aturan isFlaggedFraud", mb)
 
     res_df = pd.DataFrame(results)
     best = res_df[res_df.model != "Aturan isFlaggedFraud"].sort_values("valid_pr_auc", ascending=False).iloc[0]["model"]
@@ -264,13 +267,12 @@ def main():
     # SCORING data uji dengan model terbaik
     thr = float(res_df.loc[res_df.model == best, "threshold"].iloc[0])
     scored = test_scores["Logistic Regression"][test_cols + [LABEL]].copy()
-    # Skor ketiga model (untuk dashboard tab 5 "pilih model"); kolom fraud_prob = model terbaik
+    # Skor ketiga model (untuk filter "Model" di dashboard); kolom fraud_prob = skor model terbaik
     for name, col in MODEL_PROB_COLS.items():
         p = test_scores[name][["tx_id", "prob"]].rename(columns={"prob": col})
         scored = scored.merge(p, on="tx_id", how="left")
-    best_p = test_scores[best][["tx_id", "prob"]]
-    scored = scored.merge(best_p, on="tx_id", how="left")
-    scored = scored.rename(columns={"prob": "fraud_prob", LABEL: "is_fraud", "isFlaggedFraud": "is_flagged_fraud",
+    scored["fraud_prob"] = scored[MODEL_PROB_COLS[best]]
+    scored = scored.rename(columns={LABEL: "is_fraud", "isFlaggedFraud": "is_flagged_fraud",
                                     "nameOrig": "name_orig", "nameDest": "name_dest"})
     scored["pred_fraud"] = (scored.fraud_prob >= thr).astype(int)
     scored["risk_label"] = np.select([scored.fraud_prob >= thr, scored.fraud_prob >= thr / 2],

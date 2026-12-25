@@ -2,8 +2,8 @@
 # KONFIGURASI INFRASTRUKTUR DATA PIPELINE: PAYSIM FRAUD DETECTION (DOCKER COMPOSE)
 # ==============================================================================
 
-# Nama project dibuat beda dari ETS (yang juga ada di folder "etl-batch"), supaya container,
-# network, dan volume FP tidak tercampur dengan milik ETS.
+# Nama project ditulis eksplisit supaya container, network, dan volume tidak tercampur dengan
+# project lain yang foldernya juga bernama "etl-batch".
 name: fp-fraud-batch
 
 # Blok template bersama untuk semua container Airflow
@@ -29,18 +29,17 @@ x-airflow-common: &airflow-common
     - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?Buat etl-batch/.env dulu, lihat .env.example}@airflow-meta-db/airflow
     # Kunci rahasia bersama supaya Webserver bisa membaca log yang dibuat Scheduler
     - AIRFLOW__WEBSERVER__SECRET_KEY=${AIRFLOW_SECRET_KEY:?Buat etl-batch/.env dulu, lihat .env.example}
-    # Koneksi ke database target (otomatis terdaftar sebagai 'postgres_fraud_conn')
-    - AIRFLOW_CONN_POSTGRES_FRAUD_CONN=postgresql://de_user:${PG_PASSWORD:?Buat etl-batch/.env dulu, lihat .env.example}@target-postgres:5432/fraud_warehouse
-    # Dipakai oleh script Python (scripts/config.py) untuk tahap load_to_staging
+    # Koneksi ke database target. Dipakai scripts/config.py (load_to_staging) dan task
+    # register_postgres_connection, yang mendaftarkannya sebagai 'postgres_fraud_conn'.
     - PG_HOST=target-postgres
     - PG_PORT=5432
     - PG_DB=fraud_warehouse
     - PG_USER=de_user
     - PG_PASSWORD=${PG_PASSWORD:?Buat etl-batch/.env dulu, lihat .env.example}
-    # Memori Spark & ukuran model (kecilkan kalau laptop berat, mis. RF_TREES=30)
+    # Memori Spark & jumlah pohon Random Forest (kecilkan kalau laptop berat, mis. RF_TREES=30).
+    # Setelan GBT dibaca dari scripts/model_params.json (hasil tuning).
     - SPARK_DRIVER_MEMORY=3g
     - RF_TREES=60
-    - GBT_ITER=60
     # 1 = ikut pakai fitur selisih saldo (skenario pembanding, berisiko data leakage)
     - USE_BALANCE_FEATURES=0
     # 0 = tanpa fitur jam dalam hari (untuk membandingkan efek artefak simulasi)

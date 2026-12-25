@@ -48,8 +48,8 @@ with DAG(
     dag_id='paysim_fraud_batch_pipeline',
     default_args=default_args,
     description='Pipeline Batch ETL + Model Deteksi Fraud (PaySim)',
-    # Data PaySim bersifat HISTORIS (satu file CSV), jadi cukup dijalankan sekali.
-    # Beda dengan ETS (@hourly): di sini tidak ada data baru yang masuk tiap jam.
+    # Data PaySim bersifat HISTORIS (satu file CSV), jadi cukup dijalankan sekali:
+    # begitu DAG diaktifkan, satu run langsung berjalan. Trigger manual hanya untuk mengulang.
     schedule_interval='@once',
     catchup=False,
     # Hanya 1 run aktif dalam satu waktu supaya tabel staging tidak ditulis dua run sekaligus.
@@ -81,7 +81,7 @@ with DAG(
     )
 
     # TASK 4: MODELING & SCORING (Spark MLlib)
-    # Split waktu -> class weight -> LR, RF, GBT -> pilih terbaik -> skor data uji
+    # Split waktu -> tangani imbalance -> LR, RF, GBT -> pilih terbaik -> skor data uji
     task_model = BashOperator(
         task_id='run_model_training_scoring',
         bash_command=f'python {SCRIPTS}/fraud_model.py',

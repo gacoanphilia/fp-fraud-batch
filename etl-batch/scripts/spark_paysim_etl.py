@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C  # noqa: E402
 
+import pandas as pd  # noqa: E402
 from pyspark.sql import functions as F, Window  # noqa: E402
 from pyspark.sql.types import (  # noqa: E402
     StructType, StructField, IntegerType, StringType, DoubleType,
@@ -81,16 +82,13 @@ def validate(df):
         ("Transaksi fraud", idn(s['n_fraud']), "info"),
         ("Ditandai isFlaggedFraud", idn(s['n_flagged']), "info"),
     ]
-    import pandas as pd
     dq = pd.DataFrame(rows, columns=["pemeriksaan", "hasil", "status"])
     print(dq.to_string(index=False))
     C.save_serving(dq, "data_quality")
-    return total
 
 
 def eda(df):
     """Agregasi EDA pada seluruh data (sebelum filter), hasilnya tabel kecil yang disimpan ke warehouse."""
-    import pandas as pd
     print(">> [EDA] Agregasi per jenis transaksi, nominal, dan waktu...")
 
     by_type = (df.groupBy("type").agg(
@@ -136,7 +134,6 @@ def eda(df):
     flag = (df.groupBy(F.col("isFraud").alias("is_fraud"), F.col("isFlaggedFraud").alias("is_flagged_fraud"))
               .agg(F.count("*").alias("n_tx"))).toPandas()
     C.save_serving(flag, "eda_flagged")
-    return by_type
 
 
 def transform(df):

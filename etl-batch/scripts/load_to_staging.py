@@ -2,7 +2,7 @@
 # SKRIP LOAD: HASIL PIPELINE -> TABEL STAGING DI POSTGRESQL
 # ==============================================================================
 # Membaca tabel hasil (data/processed/serving/*.parquet) lalu menulisnya ke tabel
-# staging_* di database fraud_warehouse (ditimpa setiap run, sama seperti ETS).
+# staging_* di database fraud_warehouse (ditimpa setiap run).
 # Pemindahan staging -> tabel final dilakukan task 'upsert_warehouse' di DAG
 # (sql/upsert_warehouse.sql) dengan INSERT ... ON CONFLICT.
 #
@@ -22,7 +22,8 @@ import config as C  # noqa: E402
 import pandas as pd  # noqa: E402
 import psycopg2  # noqa: E402
 
-# Tabel yang dimuat (nama file parquet -> nama tabel staging)
+# File <nama>.parquet -> tabel staging_<nama>. Metrik model dimuat terpisah di main()
+# karena nama filenya (model_metrics_cls) berbeda dari nama tabelnya (model_metrics).
 TABLES = [
     "trx_scored", "hourly_summary", "confusion_matrix", "threshold_table",
     "pr_curve", "feature_importance", "data_quality", "eda_by_type", "eda_amount_bins",
@@ -56,17 +57,6 @@ def write_staging(cur, name, df, chunk=200_000):
     print(f">> [LOAD] {table:30s} {len(df):>9,} baris")
 
 
-def model_metrics_frame():
-    """Metrik model klasifikasi (LR, RF, GBT, baseline isFlaggedFraud) -> tabel model_metrics."""
-    df = pd.read_parquet(C.SERVING_DIR / "model_metrics_cls.parquet")
-    for c in ("tp", "fp", "fn", "tn", "n_test", "fraud_test"):
-        if c in df:
-            df[c] = df[c].astype("Int64")
-    if "is_best" in df:
-        df["is_best"] = df["is_best"].astype("boolean")
-    return df
-
-
 def main():
     t0 = time.time()
     missing = [t for t in TABLES + ["model_metrics_cls"] if not (C.SERVING_DIR / f"{t}.parquet").exists()]
@@ -79,7 +69,7 @@ def main():
     with conn, conn.cursor() as cur:
         for name in TABLES:
             write_staging(cur, name, pd.read_parquet(C.SERVING_DIR / f"{name}.parquet"))
-        write_staging(cur, "model_metrics", model_metrics_frame())
+        write_staging(cur, "model_metrics", pd.read_parquet(C.SERVING_DIR / "model_metrics_cls.parquet"))
     conn.close()
     print(f">> [SUKSES] Load ke staging selesai dalam {time.time() - t0:.0f} detik")
 
