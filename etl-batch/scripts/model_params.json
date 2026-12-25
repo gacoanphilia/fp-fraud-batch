@@ -1,1 +1,11 @@
-{"threshold_rule": "f0.5"}
+{
+  "threshold_rule": "f0.5",
+  "gbt": {
+    "class_weight": "none",
+    "neg_fraction": 0.1,
+    "maxDepth": 7,
+    "maxIter": 60,
+    "stepSize": 0.1,
+    "minInstancesPerNode": 50
+  }
+}

@@ -95,10 +95,10 @@ def filters():
                         format_func=lambda x: f"{x}{' (terbaik)' if x == best else ''}")
         default = float(mm.loc[mm.model == m, "threshold"].iloc[0])
         # Kunci slider ikut nama model: saat model diganti, threshold kembali ke bawaan model itu
-        ss.setdefault(f"f_thr_{m}", round(default, 3))
-        thr = b.slider("Threshold skor", 0.01, 0.999, step=0.001, format="%.3f", key=f"f_thr_{m}",
+        ss.setdefault(f"f_thr_{m}", min(max(round(default, 3), 0.001), 0.999))
+        thr = b.slider("Threshold skor", 0.001, 0.999, step=0.001, format="%.3f", key=f"f_thr_{m}",
                        help=f"Transaksi dengan skor ≥ threshold dianggap fraud. Bawaan {MODEL_SHORT[m]}: "
-                            f"{num(default, 3)}, dari F1 terbaik di data validasi.")
+                            f"{num(default, 3)}, dipilih dari data validasi.")
         ss.setdefault("f_types", types_all)
         types = c.multiselect("Jenis transaksi", types_all, key="f_types")
         ss.setdefault("f_steps", (lo, hi))
