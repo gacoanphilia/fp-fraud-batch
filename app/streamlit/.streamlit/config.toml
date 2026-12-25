@@ -1,0 +1,23 @@
+# Mode gelap/terang dan palet warna TIDAK diatur di sini, tetapi di palettes.py + theme.py
+# (tombolnya ada di panel kiri dashboard). Nilai di bawah hanya warna awal sebelum CSS dimuat.
+[theme]
+base = "dark"
+primaryColor = "#a2de32"
+backgroundColor = "#0a1013"
+secondaryBackgroundColor = "#11181b"
+textColor = "#eef3f2"
+font = "sans serif"
+
+[server]
+headless = true
+# Menyajikan font dari folder static/ supaya tampilan sama walau tanpa internet
+enableStaticServing = true
+# Polling dipakai karena perubahan file dari bind mount Windows tidak selalu terdeteksi
+fileWatcherType = "poll"
+runOnSave = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
