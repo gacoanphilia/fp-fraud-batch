@@ -40,7 +40,7 @@ PALETTES = {
     },
 }
 CUSTOM = "Kustom"
-CUSTOM_LABELS = ["Utama", "Warna 2", "Warna 3", "Warna 4", "Warna 5", "Fraud"]
+CUSTOM_LABELS = [("Utama", "Main"), *((f"Warna {i}", f"Color {i}") for i in range(2, 6)), ("Fraud", "Fraud")]  # (Indonesia, Inggris)
 CUSTOM_DEFAULT = ["#ff8a3d", "#2ec4b6", "#8f7cf7", "#f4c430", "#4ea8f5", "#ff4d6d"]
 
 DEFAULT_MODE = "gelap"

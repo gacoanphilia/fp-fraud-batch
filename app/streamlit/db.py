@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 from sqlalchemy import create_engine, text
 
+from i18n import L
 from theme import PROB_COL
 
 CACHE_TTL = 300  # detik; hasil query disimpan 5 menit
@@ -50,10 +51,11 @@ def pipeline_status() -> tuple[bool, str]:
     except Exception as e:  # database belum hidup / tabel belum dibuat
         where = f"{os.getenv('PG_HOST', 'localhost')}:{os.getenv('PG_PORT', '5433')}/{os.getenv('PG_DB', 'fraud_warehouse')}"
         first = str(e).strip().splitlines()[0][:160]
-        return False, (f"Belum bisa membaca database {where}. Pastikan container fp-target-postgres berjalan. "
-                       f"Detail: {first}")
+        return False, L(f"Belum bisa membaca database {where}. Pastikan container fp-target-postgres berjalan. Detail: {first}",
+                        f"Cannot read the database at {where}. Make sure the fp-target-postgres container is running. Details: {first}")
     if int(n.m[0]) == 0 or int(n.t[0]) == 0:
-        return False, "Tabel sudah ada, tetapi masih kosong. Jalankan DAG paysim_fraud_batch_pipeline di Airflow dulu."
+        return False, L("Tabel sudah ada, tetapi masih kosong. Jalankan DAG paysim_fraud_batch_pipeline di Airflow dulu.",
+                        "The tables exist but are still empty. Run the paysim_fraud_batch_pipeline DAG in Airflow first.")
     return True, ""
 
 

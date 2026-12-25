@@ -3,7 +3,7 @@
 Aturan supaya dashboard konsisten di semua palet:
 - Warna ke-6 palet hanya untuk fraud / risiko tinggi. Transaksi normal memakai abu-abu.
 - Tiga model selalu memakai slot warna yang sama di semua grafik.
-- Angka memakai format Indonesia (titik ribuan, koma desimal).
+- Format angka mengikuti bahasa: 1.234,5 (Indonesia) atau 1,234.5 (Inggris).
 """
 from dataclasses import dataclass
 from html import escape
@@ -12,6 +12,7 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 
+from i18n import lang
 from palettes import (CUSTOM, CUSTOM_DEFAULT, DEFAULT_MODE, DEFAULT_PALETTE, DEFAULT_STYLE, MODES, PALETTES)
 
 MODEL_SHORT = {
@@ -124,8 +125,11 @@ def current() -> Theme:
     return Theme(mode=mode, cats=tuple(c[:5]), fraud=c[5], **MODES[mode])
 
 
-# --- Format angka (Indonesia) -----------------------------------------------
+# --- Format angka (mengikuti bahasa) ------------------------------------------
 def _swap(s: str) -> str:
+    """Python menulis 1,234.5. Untuk Bahasa Indonesia, titik dan koma ditukar."""
+    if lang() == "en":
+        return s
     return s.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
@@ -134,6 +138,11 @@ def num(x, d: int = 0) -> str:
     if x is None:
         return "–"
     return _swap(f"{x:,.{d}f}")
+
+
+def relocale(s: str) -> str:
+    """Angka dari database sudah berupa teks format Indonesia (6.362.620). Ubah pemisahnya untuk Inggris."""
+    return s.replace(".", ",") if lang() == "en" else s
 
 
 def pct(x, d: int = 1) -> str:
@@ -146,13 +155,14 @@ def pct(x, d: int = 1) -> str:
     return _swap(f"{v:.{d}f}") + "%"
 
 
-def short(x) -> str:
-    """Angka besar diringkas: 1,2 rb / 3,4 jt / 5,6 M / 1,1 T."""
+def short(x, d: int = 1) -> str:
+    """Angka besar diringkas: 1,2 rb / 3,4 jt / 5,6 M / 1,1 T, atau 1.2K / 3.4M / 5.6B / 1.1T."""
     if x is None:
         return "–"
-    for div, suf in ((1e12, " T"), (1e9, " M"), (1e6, " jt"), (1e3, " rb")):
+    units = ("T", "B", "M", "K") if lang() == "en" else (" T", " M", " jt", " rb")
+    for div, suf in zip((1e12, 1e9, 1e6, 1e3), units):
         if abs(x) >= div:
-            return _swap(f"{x / div:.1f}") + suf
+            return _swap(f"{x / div:.{d}f}") + suf
     return num(x)
 
 
@@ -235,7 +245,7 @@ def style(fig: go.Figure, height: int = 300, legend: bool = True) -> go.Figure:
         height=height,
         margin=dict(l=4, r=12, t=30 if legend else 8, b=4),
         font=dict(family=FONT, size=12, color=T.ink),
-        separators=",.",
+        separators=".," if lang() == "en" else ",.",
         showlegend=legend,
         legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0,
                     font=dict(size=12, color=T.ink2), title=None, bgcolor="rgba(0,0,0,0)"),
